@@ -1,0 +1,4 @@
+ham/
+__pycache__/
+.vercel/
+.claude/settings.local.json

@@ -1,0 +1,160 @@
+# Şekil Stüdyosu — üst düzey dergilere hazırlık: araştırma ve yol haritası
+
+2026-12-04 · durum: v0.1.0 (çalışma alanı harita editörü, statik site)
+
+Amaç: Bu sistemle üretilen harita, dergiye gönderilen dosya olarak hiçbir düzeltme gerektirmesin. Ölçü, yazı tipi, biçim,
+lisans, renk erişilebilirliği ve konum gizliliği konularında Nature, Cell, Elsevier, PLOS gibi dergilerin denetiminden geçsin.
+Ayrıca şekil yeniden üretilebilir ve atıf yapılabilir olsun.
+
+---
+
+## 1. Araştırma bulguları
+
+### 1.1 Dergilerin teknik şekil kuralları
+
+| Dergi | Genişlik | Yazı | Biçim / çözünürlük | Kaynak |
+|---|---|---|---|---|
+| **Nature** | 89 mm (tek sütun), 120–136 mm (1,5), 183 mm (çift); en çok 170 mm yükseklik | Helvetica/Arial, **5–7 pt**; panel harfi 8 pt kalın, küçük harf (a, b); renkli yazı yok | PDF/EPS vektör, yazılar düzenlenebilir (anahat değil), fontlar TrueType 2/42 gömülü; görüntü ≥300 dpi (dışa aktarma ≥450); RGB | Nature final submission, research figure guide |
+| **Cell Press** | 85 / 114 / 174 mm | Arial/Helvetica, 6–8 pt (ikincil kaynak) | PDF/EPS/TIFF; ≥300 dpi (çizgi 1000) | ikincil kaynaklar, resmi sayfa doğrulanmalı |
+| **Elsevier** (genel) | 90 / 140 / 190 mm | — | TIFF/JPEG; fotoğraf 300, **karma 500**, çizgi 1000 dpi | Elsevier artwork sizing |
+| **PLOS ONE** | 6,68–19,05 cm; metin sütunu ≤13,2 cm; yükseklik ≤22,23 cm | **Arial/Times, 8–12 pt** | **Yalnız TIFF (LZW, düzleştirilmiş, RGB) veya EPS**; 300–600 dpi; <10 MB | PLOS figures |
+| **Science** | doğrulanamadı | Helvetica | — | resmi sayfası aramada çıkmadı, elle bakılmalı |
+
+**Sonuç:** Dergiler arasında en büyük fark yazı boyutunda (Nature 5–7 pt, PLOS 8–12 pt) ve dosya biçiminde (Nature vektör PDF
+istiyor, PLOS TIFF ya da EPS). Tek bir varsayılanla her dergiye uyulamaz, dergi ön ayarı gerekiyor. Editörümüz şekli **gerçek
+basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri dergideki punto değeriyle aynı çıkar.
+
+### 1.2 Haritaya özgü kurallar
+
+- **Altlık lisansı (PLOS):** Haritalar CC BY 4.0 ile uyumlu altlıktan üretilmeli. Google, MapQuest ve telifli haritalar kabul
+  edilmiyor. OpenStreetMap kabul ediliyor, ama belirli bir atıf cümlesiyle: *"Contains information from OpenStreetMap and
+  OpenStreetMap Foundation, which is made available under the Open Database License."*
+- **Bizim verimiz:** geoBoundaries TUR'un iki düzeyi de OSM kaynaklı. Meta verisine göre ADM1 "CC BY-SA 2.0" (OSM'nin eski lisans
+  etiketi), ADM2 ODbL 1.0, sınırların temsil ettiği yıl 2021. OSM'den üretilen harita "produced work" sayılır; yukarıdaki
+  ODbL atıf cümlesi yazılırsa PLOS'a uygun. Atıf olarak ayrıca Runfola ve ark. 2020 (PLOS ONE 15:e0231866) gösterilmeli.
+  **Kaçınılacaklar:** GADM (ticari olmayan kullanım lisansı, CC BY ile uyumsuz) ve Google altlığı.
+- **Siyasi tarafsızlık:** Springer Nature, Elsevier, Wiley ve Frontiers haritalardaki sınır iddialarında tarafsız kalıyor.
+  Amerikan Meteoroloji Derneği (AMS) denizler üzerinde sınır çizilmesine izin vermiyor. Komşu ülke ve deniz katmanı
+  eklendiğinde bu konuya dikkat edilmeli (Kıbrıs, Ege adaları).
+- **Konum gizliliği:** PLOS, bir evi ya da belirli bir yeri tanıtabilen haritaları tanımlayıcı bilgi sayıyor; çiftlik ve
+  işletme noktaları da bu kapsama girer. Kesin noktaları yayımlamak tersine coğrafi kodlamayla kimlik ortaya çıkarabilir.
+  Kabul gören çözümler: **donut maskeleme** (Hampton ve ark. 2010, Am J Epidemiol 172:1062; her nokta rastgele yönde, en az–en çok
+  mesafe arasında kaydırılır), rastgele kaydırma ve Voronoi maskeleme. Bir karşılaştırma çalışmasında 50 m rastgele kaydırma
+  ve 5–50 m donut maskeleme, betimsel mekânsal istatistikleri en iyi koruyan yöntemler çıktı. Alternatif olarak noktalar
+  ilçe düzeyine toplanabilir.
+- **Renk:** Nature, Wong'un (2011, Nat Methods) erişilebilir paletini ve renk körlüğü filtresiyle denetimi öneriyor.
+  Crameri ve ark. (2020, Nat Commun 11:5444) gökkuşağı ve kırmızı–yeşil renk haritalarının veriyi bozduğunu gösteriyor ve
+  algısal olarak düzgün paletler öneriyor.
+- **Koroplet kuralları:** Alan karşılaştırması yapılacaksa eşit alanlı projeksiyon kullanılmalı (doğu–batı uzanan alanlar
+  için Albers). 3–7 sınıf olmalı. Ham sayı yerine oran gösterilmeli (sayılar orantılı sembolle verilmeli). Lejant birimi
+  açıkça yazmalı ve haritadaki renk ve çizgi kalınlıklarıyla birebir aynı olmalı.
+
+### 1.3 Yazılımın kendisine atıf
+
+- **JOSS** (Journal of Open Source Software) yazılımın OSI onaylı açık kaynak olmasını, kayıt olmadan klonlanabilir bir depoda
+  durmasını, test ve belge içermesini istiyor. **Açık geliştirme geçmişi** de şart: başvurudan hemen önce açılan ya da
+  commit'leri son haftalarda yığılmış depolar ön elemede reddediliyor. Yani JOSS düşünülüyorsa depo **şimdiden** GitHub'da
+  açık geliştirilmeli. Alternatif dergi: SoftwareX.
+- Zenodo DOI ve `CITATION.cff` ile her sürüm atıf yapılabilir hale gelir; yöntem bölümünde "Şekil Stüdyosu v1.2
+  (doi:…)" yazılabilir.
+
+---
+
+## 2. v0.1.0'ın bu ölçütlere göre durumu
+
+| Konu | Durum | Eksik |
+|---|---|---|
+| Gerçek ölçüde çizim (cm, pt) | ✔ | dergi genişlik ön ayarı yok |
+| Yazı boyutu | Nature'a uygun (5,8–6,6 pt) | **PLOS'un 8 pt alt sınırının altında**; dergiye göre ölçek gerekli |
+| Yazı tipi | Arial'e dayanıyor | Arial kurulu olmayan sistemde (Linux) değişir; gömülü yazı tipi yok |
+| Vektör PDF | ✔ tarayıcı yazdırma (yazılar metin, font gömülü) | tek tıkla değil; yazdırma penceresi gerekiyor |
+| TIFF | ✘ | PLOS ve Elsevier için **zorunlu** (LZW) |
+| Çözünürlük | 300/600 dpi PNG, pHYs ✔ | 500 ve 1000 dpi seçenekleri (Elsevier) yok |
+| Dil | yalnız Türkçe | **İngilizce şekil dili gerekli** (lejant, n, km, N oku, 30°30′E) |
+| Kaynak satırı | genel cümle | dergiye göre ODbL atıf cümlesi + Runfola 2020 |
+| Projeksiyon | eşdikdörtgen (enlem ortası kosinüs) | eşit alanlı seçenek yok; çok illi geniş alanda hakem itirazı olabilir |
+| Deniz / komşu ülke | ✘ (kıyı illerinde deniz ile komşu ülke aynı renkte) | Natural Earth (kamu malı) ülke ve kıyı katmanı |
+| Renk erişilebilirliği | ColorBrewer, Okabe-Ito paletleri | renk körlüğü ve gri ton önizlemesi, ayırt edilebilirlik uyarısı yok |
+| Konum gizliliği | ✘ | maskeleme, ilçeye toplama |
+| Yeniden üretilebilirlik | JSON ayar ✔ | ayar şekil dosyasına gömülü değil; yöntem metni üretilmiyor |
+| Atıf | ✘ | lisans, açık depo, DOI, CITATION.cff, testler |
+
+---
+
+## 3. Yol haritası (öncelik sırasıyla)
+
+### v0.2 — Dergiye hazır dosya *(en yüksek öncelik)*
+1. **Dergi ön ayarları:** Nature, Cell, Elsevier, PLOS ONE, Science (doğrulandıktan sonra) ve "Özel". Her biri genişlik
+   seçeneklerini (tek / 1,5 / çift sütun), en küçük ve en büyük puntoyu, panel harfi stilini, varsayılan biçimi ve dpi'ı
+   ayarlar. Ön ayarlar `dergiler.json` dosyasında kaynak bağlantısı ve son doğrulama tarihiyle tutulur; kurallar
+   değiştiğinde tek yerden güncellenir.
+2. **Şekil dili TR/EN:** Arayüz dilinden ayrı ayarlanır. İngilizcede "Sampling stratum", "Not sampled", "N", "km",
+   "30°30′E", "Provincial/District boundary" kullanılır. İl ve ilçe adları Türkçe karakterleriyle kalır (dergiler yer
+   adlarında bunu kabul ediyor).
+3. **TIFF (LZW) dışa aktarma:** JS'de yazılacak bir kodlayıcıyla; 300/500/600/1000 dpi. PLOS'un 10 MB sınırını aşarsa uyarı verir.
+4. **Gömülü yazı tipi:** Arimo (Arial ile aynı metrikler, Apache 2.0) SVG'ye alt küme olarak gömülür. PNG/TIFF her
+   bilgisayarda aynı çıkar; PDF'te font gömülü kalır.
+5. **Dergiye uygunluk ön kontrolü:** Dışa aktarmadan önce bir rapor: en küçük punto (gerçek ölçüde), en ince çizgi
+   (≥0,25 pt), genişlik ve yükseklik sınırı, dosya boyutu, renk körlüğünde ayırt edilemeyen tabakalar, kaynak satırı ve
+   ölçek var mı, kesin nokta konumu yayımlanıyor mu. Her madde ✔/⚠ olarak gösterilir.
+6. **Kaynak satırı ve atıf metni dergiye göre:** ODbL cümlesi, geoBoundaries + Runfola 2020; İngilizce ve Türkçe.
+
+### v0.3 — Kartografik doğruluk
+1. **Deniz ve komşu ülkeler:** Natural Earth 1:10m sınır ve kıyı verisi (kamu malı). Deniz açık mavi-gri, komşu ülke gri olur.
+   Kıyı illerinde (İzmir, Antalya, Mersin) gerekli. Ülke sınırlarında tarafsız gösterim gözetilir.
+2. **Projeksiyon seçimi:** mevcut (il ölçeğinde yeterli), **Albers eşit alan** (standart paralleller seçili alana göre
+   otomatik) ve UTM. Ölçek çubuğu ve koordinat çentikleri projeksiyona göre hesaplanır.
+3. **Renk denetimi:** döteranopi, protanopi, tritanopi ve gri ton önizlemesi (Machado 2009 matrisleri). Tabaka renkleri
+   arasındaki farkı (ΔE) ölçen bir uyarı. Okabe-Ito/Wong, ColorBrewer ve Crameri paletleri adları ve atıflarıyla.
+4. Lejantta birim ve n açıklamasının ("n = örnek sayısı") metinle uyumu kontrol edilir.
+
+### v0.4 — Veri ve gizlilik
+1. **Coğrafi maskeleme:** donut maskeleme (en az/en çok mesafe, tohumlu ve tekrarlanabilir), rastgele kaydırma, ilçe
+   merkezine taşıma ya da ilçe düzeyine toplama. Kullanılan yöntem ve parametreler otomatik yöntem metnine yazılır;
+   kesin konumlar yalnızca tarayıcıda kalır.
+2. **Değer haritası:** ilçe başına prevalans/oran CSV'si. Sınıflama: elle, eşit aralık, çeyreklik, Jenks; 3–7 sınıf;
+   sürekli renk ölçeği. Sayılar orantılı daire olarak gösterilir. Böylece tabakalı örnekleme haritasının yanında
+   sonuç haritası (seroprevalans) da yapılabilir.
+3. **Kaynak veri dışa aktarma:** noktalar (maskelenmiş) GeoJSON/CSV, ilçe tablosu CSV; dergilerin "source data" ve
+   ek dosya taleplerine hazır.
+
+### v0.5 — Yeniden üretilebilirlik
+1. Ayar JSON'u SVG içine `<metadata>` olarak, PNG ve TIFF içine metin parçası olarak gömülür. Şekil dosyası editöre
+   bırakılınca harita aynen geri gelir.
+2. **Yöntem paragrafı ve veri erişilebilirlik cümlesi** (TR/EN) otomatik üretilir. İçinde sınır kaynağı ve yılı,
+   projeksiyon, maskeleme, yazılım sürümü ve DOI yer alır.
+3. `harita.py` ile ortak JSON şeması ve ortak `tema.json`: skill ile site aynı ayardan aynı şekli üretir.
+
+### v1.0 — Yayın ve atıf
+1. Açık kaynak lisansı (öneri: MIT ya da Apache-2.0) ve GitHub'da **açık geliştirme** (JOSS için hemen başlanmalı).
+   Otomatik testler: izdüşüm, CSV, TIFF, ayar okuma.
+2. Vercel'de yayın, Zenodo DOI, `CITATION.cff`, sürüm notları.
+3. **Çok panelli şekil:** harita + grafik/şema, panel harfleri dergi stiline göre (Nature a/b; Cell A/B). Bu, iki skill'in
+   (bilimsel-sekil-harita, vektorel-tez-gorseli) site içinde birleştiği yer olur.
+4. JOSS (ya da SoftwareX) yazılım makalesi.
+
+---
+
+## 4. Kararlar (2026-12-04)
+- **Hedef yayınevleri (ön ayar):** Elsevier, Springer Nature, PLOS, Wiley. Wiley kuralları henüz araştırılmadı (v0.2'nin ilk adımı).
+- **Açık kaynak:** Evet, hemen. GitHub'da herkese açık depo (JOSS ve Zenodo DOI için açık geliştirme geçmişi). Lisans seçimi bekliyor.
+- **Varsayılan şekil dili:** Türkçe; İngilizce tek tıkla seçilebilir (şekil dili arayüz dilinden ayrı).
+- **Konum gizliliği:** Ön kontrol, kesin noktalar varsa uyarı verir; kullanıcı donut maskeleme, rastgele kaydırma ya da ilçeye
+  toplama arasından seçer. Seçilen yöntem ve parametreler yöntem metnine yazılır. Varsayılan maskeleme yok.
+
+## 5. Kaynaklar
+- Nature — final submission: https://www.nature.com/nature/for-authors/final-submission
+- Nature research figure guide — specifications: https://research-figure-guide.nature.com/figures/preparing-figures-our-specifications
+- PLOS ONE — figures (maps section): https://journals.plos.org/plosone/s/figures
+- Elsevier — artwork sizing: https://www.elsevier.com/about/policies-and-standards/author/artwork-and-media-instructions/artwork-sizing
+- Cell Press widths (ikincil): https://manusights.com/blog/cell-reports-formatting-requirements
+- Haritalarda tarafsızlık (Science Editor): https://csescienceeditor.org/?p=4614
+- Runfola ve ark. 2020, geoBoundaries, PLOS ONE: https://doi.org/10.1371/journal.pone.0231866
+- geoBoundaries TUR meta verisi: https://www.geoboundaries.org/api/current/gbOpen/TUR/ADM2/
+- Crameri ve ark. 2020, Nat Commun: https://www.nature.com/articles/s41467-020-19160-7
+- Donut maskeleme (Hampton ve ark. 2010, Am J Epidemiol 172:1062): https://pmc.ncbi.nlm.nih.gov/articles/PMC2984253
+- Donut maskelemenin sınırlılığı (Allshouse ve ark. 2010; heterojen nüfusta en küçük kaydırma alanını üçe katla): https://pmc.ncbi.nlm.nih.gov/articles/PMC2952889
+- Maskeleme yöntemleri karşılaştırması: https://zenodo.org/records/4665691/files/GISRUK2021_paper_34.pdf
+- MaskMyPy: https://pmc.ncbi.nlm.nih.gov/articles/PMC12065331/
+- Koroplet ve eşit alan: https://arxiv.org/abs/2008.13592 · https://axismaps.com/guide/choropleth
+- JOSS gönderim ve inceleme: https://joss.readthedocs.io/en/latest/submitting.html · https://joss.readthedocs.io/en/latest/review_criteria.html

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Şekil Stüdyosu · Çalışma alanı haritası</title>
+<meta name="description" content="Türkiye il/ilçe çalışma alanı haritası: örnekleme tabakaları, örnekleme noktaları, konum eki; SVG, 600 dpi PNG ve PDF çıktı.">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<header class="ust">
+  <div class="marka"><span class="marka-ad">Şekil Stüdyosu</span><span class="marka-alt">Çalışma alanı haritası</span></div>
+  <div class="araclar" role="toolbar" aria-label="Harita aracı">
+    <div class="mod" role="radiogroup" aria-label="Fare modu">
+      <button type="button" data-mod="sec" class="aktif" title="Seç ve taşı: ilçeye tıkla, etiket ve öğeleri sürükle, boş yeri sürükleyerek haritayı kaydır">Seç / taşı</button>
+      <button type="button" data-mod="boya" title="Tıklanan ilçeye seçili tabakayı ata; aynı tabakaya tekrar tıkla kaldır">Boya</button>
+      <select id="firca" aria-label="Boyanacak tabaka"></select>
+      <button type="button" data-mod="nokta" title="Boş yere tıkla: nokta ekle. Noktaya tıkla: sil">Nokta ekle</button>
+    </div>
+    <div class="ayrac"></div>
+    <button type="button" id="geri" title="Geri al (Ctrl+Z)">Geri al</button>
+    <div class="ayrac"></div>
+    <button type="button" class="birincil" id="svg-indir">SVG</button>
+    <button type="button" class="birincil" id="png300">PNG 300 dpi</button>
+    <button type="button" class="birincil" id="png600">PNG 600 dpi</button>
+    <button type="button" class="birincil" id="pdf">PDF</button>
+  </div>
+</header>
+
+<main class="duzen">
+  <aside class="panel" id="panel">
+    <details open>
+      <summary>Çalışma alanı</summary>
+      <div class="alan">
+        <label class="satir"><span>İl ekle</span>
+          <input id="il-ara" list="il-listesi" placeholder="İl adı yazın…" autocomplete="off">
+          <datalist id="il-listesi"></datalist>
+        </label>
+        <div id="il-cipler" class="cipler"></div>
+        <div class="izgara2">
+          <label>Genişlik (cm)<input type="number" id="gen" min="6" max="30" step="0.1"></label>
+          <label>Yükseklik (cm)<input type="number" id="yuk" min="5" max="30" step="0.1"></label>
+        </div>
+        <label class="onay"><input type="checkbox" id="oto"> Yüksekliği haritaya uydur</label>
+        <label class="satir"><span>Kenar payı</span><input type="range" id="pay" min="0" max="0.6" step="0.01"></label>
+        <button type="button" class="kucuk" id="gorunum-sifirla">Kaydırmayı sıfırla</button>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Örnekleme tabakaları</summary>
+      <div class="alan">
+        <div id="tabakalar"></div>
+        <div class="satir-dugme">
+          <button type="button" class="kucuk" id="tabaka-ekle">+ Tabaka</button>
+          <select id="palet" aria-label="Palet uygula"><option value="">Palet uygula…</option></select>
+        </div>
+        <p class="ipucu">Sıra lejant sırasıdır. Haritada “Boya” moduyla ilçeleri hızlıca atayabilirsiniz.</p>
+      </div>
+    </details>
+
+    <details open>
+      <summary>İlçeler</summary>
+      <div class="alan">
+        <div id="ilce-tablo" class="ilce-tablo"></div>
+        <div id="ilce-ayrinti"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Örnekleme noktaları</summary>
+      <div class="alan">
+        <div class="satir-dugme">
+          <label class="dugme kucuk">CSV yükle<input type="file" id="csv" accept=".csv,.txt,.tsv" hidden></label>
+          <button type="button" class="kucuk" id="n-say">n’yi noktalardan say</button>
+          <button type="button" class="kucuk tehlike" id="nokta-sil">Tümünü sil</button>
+        </div>
+        <p class="ipucu">Sütunlar: <code>boylam</code>, <code>enlem</code> (ondalık derece), isteğe bağlı <code>grup</code> ve <code>ad</code>. Excel’de “CSV olarak kaydet”. Dosya bilgisayarınızdan çıkmaz.</p>
+        <div id="nokta-ozet" class="ipucu"></div>
+        <div id="gruplar"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Lejant ve harita öğeleri</summary>
+      <div class="alan">
+        <label class="onay"><input type="checkbox" data-yol="lejant.acik"> Lejant</label>
+        <label class="satir"><span>Lejant başlığı</span><input data-yol="lejant.baslik"></label>
+        <label class="satir"><span>Boş ilçe satırı</span><input data-yol="lejant.bos" placeholder="(boş bırakılırsa gösterilmez)"></label>
+        <label class="onay"><input type="checkbox" data-yol="lejant.n"> Lejantta toplam n</label>
+        <label class="onay"><input type="checkbox" data-yol="lejant.sinirlar"> İl/ilçe sınırı satırları</label>
+        <hr>
+        <label class="satir"><span>İlçe adları</span>
+          <select data-yol="ogeler.ilce_adlari"><option value="hepsi">Hepsi</option><option value="ornekli">Yalnız örneklenenler</option><option value="yok">Gösterme</option></select></label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.n_etiketi"> İlçe altında “n = …”</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.kilavuz"> Taşınan etikete kılavuz çizgisi</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.komsu_etiket"> Komşu il adları</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.nokta_etiketi"> Nokta adları</label>
+        <hr>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.olcek"> Ölçek çubuğu</label>
+        <label class="satir"><span>Ölçek (km)</span><input type="number" min="1" step="1" data-yol="ogeler.olcek_km" placeholder="otomatik"></label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.kuzey"> Kuzey oku</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.inset"> Türkiye konum eki</label>
+        <label class="satir"><span>Konum eki başlığı</span><input data-yol="ogeler.inset_baslik"></label>
+        <label class="satir"><span>Konum eki genişliği</span><input type="range" min="0.15" max="0.45" step="0.01" data-yol="inset_gen"></label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.koordinat"> Koordinat çentikleri</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.izgara"> Koordinat ızgarası</label>
+        <hr>
+        <label class="satir"><span>Yazı ölçeği</span><input type="range" min="0.8" max="1.5" step="0.05" data-yol="yazi"></label>
+        <div class="izgara3">
+          <label>Zemin<input type="color" data-yol="renk.arka"></label>
+          <label>Komşu il<input type="color" data-yol="renk.komsu"></label>
+          <label>Boş ilçe<input type="color" data-yol="renk.bos"></label>
+        </div>
+        <label class="satir"><span>Kaynak satırı</span><textarea rows="2" data-yol="kaynak"></textarea></label>
+        <button type="button" class="kucuk" id="yerlesim-sifirla">Öğe konumlarını sıfırla</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>Ayar dosyası</summary>
+      <div class="alan">
+        <div class="satir-dugme">
+          <button type="button" class="kucuk" id="json-kaydet">Ayarı kaydet (.json)</button>
+          <label class="dugme kucuk">Ayar aç<input type="file" id="json-ac" accept=".json" hidden></label>
+        </div>
+        <div class="satir-dugme">
+          <button type="button" class="kucuk" id="ornek">Kurgusal örnek yükle</button>
+          <button type="button" class="kucuk tehlike" id="yeni">Yeni harita</button>
+        </div>
+        <p class="ipucu">Ayar dosyası <code>bilimsel-sekil-harita</code> skill’inin <code>harita_ayar.json</code> biçimiyle uyumludur; skill’in ürettiği ayarı da buradan açabilirsiniz.</p>
+      </div>
+    </details>
+    <footer class="kunye">Sınırlar: geoBoundaries (© OpenStreetMap katkıcıları, ODbL). Çizim tamamen tarayıcınızda yapılır; veriler hiçbir sunucuya gönderilmez.</footer>
+  </aside>
+
+  <section class="sahne" id="sahne">
+    <div class="kagit" id="kagit"></div>
+    <div class="durum-cubugu"><span id="durum"></span><span id="olcu"></span></div>
+  </section>
+</main>
+<div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
+<script type="module" src="js/uygulama.js"></script>
+</body>
+</html>

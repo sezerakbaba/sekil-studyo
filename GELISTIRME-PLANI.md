@@ -142,7 +142,42 @@ basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri derg
 - **Konum gizliliği:** Ön kontrol, kesin noktalar varsa uyarı verir; kullanıcı donut maskeleme, rastgele kaydırma ya da ilçeye
   toplama arasından seçer. Seçilen yöntem ve parametreler yöntem metnine yazılır. Varsayılan maskeleme yok.
 
-## 5. Kaynaklar
+## 5. Benzer araç incelemesi: tmap (R) — 2026-12-04
+
+**Ne:** github.com/r-tmap/tmap; R paketi, sürüm 4.4-1 (son commit 2026-11-30), yaklaşık 900 yıldız, **GPL-3**, CRAN'da.
+Yazarı Martijn Tennekes, katkıcılar arasında Nowosad, Lovelace ve Pebesma var. Atfı: Tennekes 2018,
+*J Stat Softw* 84(6), doi:10.18637/jss.v084.i06. Tematik haritada ggplot2'nin karşılığı: katmanlı grafik dilbilgisi
+(`tm_shape` + katman + ölçek + lejant + bileşen). İki modu var: statik (grid) ve etkileşimli (Leaflet).
+
+**Bizden farkı:** tmap kod yazarak kullanılıyor ve dünya ölçeğinde genel amaçlı. Şekil Stüdyosu'nun yeri farklı:
+kod gerektirmiyor, Türkiye sınırları hazır, örnekleme tasarımına odaklı (tabaka, n, nokta, maskeleme), dergi ön ayarları var
+ve fareyle ince ayar yapılabiliyor. JOSS makalesinde "benzer araçlar" bölümünde tmap, mapsf ve ggplot2+sf ile bu fark
+anlatılmalı. tmap'in kendi belgelerinde de böyle karşılaştırma sayfaları var (versus_ggplot2, versus_mapsf, versus_mapview).
+
+**Lisans uyarısı:** tmap GPL-3, biz MIT'yiz. **Kodu kopyalanamaz, yalnız fikirleri alınabilir.** Etiket merkezi için
+Mapbox `polylabel` kullanılabilir; ISC lisanslı olduğu için MIT ile uyumlu.
+
+### Alınacak fikirler → yol haritasındaki yeri
+| tmap'te | Bizde | Sürüm |
+|---|---|---|
+| Etiket, çokgenin **erişilemezlik kutbuna** konur (içine sığan en büyük dairenin merkezi). İnce uzun ilçede ağırlık merkezinden çok daha iyi | Bugün `representative_point` kullanılıyor; ön hesapta polylabel'e geç (`hazirla_veri.py`) | v0.2 (kolay kazanç) |
+| Sığmayan etiket için **geri düşme zinciri**: alt satıra böl → döndür → küçült → boş alana taşı + kılavuz çizgi → at. "Callout": taşınan etiketler boş alanda sütun halinde dizilir | En sık yaşanan sorun etiket çakışması. Otomatik yerleşim + elle sürükleme (otomatik sonuç elle düzeltilebilir) | v0.3 |
+| Ölçek türleri: aralık (pretty, quantile, jenks, fisher, sabit sınırlar), sürekli, kategorik, sıralı, iki değişkenli; ıraksak paletlerde orta nokta | Değer (prevalans) haritası: sınıflama yöntemi + orta nokta + yöntemin adı yöntem metnine | v0.4 |
+| **cols4all** (Tennekes'in palet aracı): paletleri renk körlüğü dostluğuna göre puanlar | Renk denetimi: tabaka renklerini döteranopi/protanopi/tritanopi için puanla, uyar | v0.3 |
+| Genel **scale** katsayısı: tüm yazı, çizgi ve sembolleri birlikte ölçekler. `tmap_save` genişlik/yükseklik/dpi alır, tek ölçü verilirse diğerini oranla hesaplar | Bizde `yazi` yalnız yazıyı ölçekliyor; çizgi ve sembolleri de kapsasın. Dergi ön ayarı bu katsayıyı ayarlasın | v0.2 |
+| Bileşenler: pusula, ölçek çubuğu, künye (credits), konum eki (inset), logo, koordinat ızgarası; yerleşim çerçevenin **içinde ya da dışında** | Lejant ve kaynak satırı çerçeve dışına alınabilsin (dergilerde sık istenen düzen) | v0.2–v0.3 |
+| **Facet / küçük çoklu haritalar** (ör. her etken ya da yıl için aynı harita) | Çok panelli harita: aynı il, farklı etken/yıl; ortak lejant, a/b etiketleri | v1.0 |
+| Stil kataloğu (`tmap_style`) | Dergi ön ayarları "stil" olarak tutulsun (renk, punto, çizgi) | v0.2 |
+| Etkileşimli mod (Leaflet) | Ek dosya olarak etkileşimli HTML harita (isteğe bağlı, ileride) | v1.0+ |
+| Belgeler: temel/ileri konu sayfaları, iki sayfalık kopya kâğıdı, "versus" sayfaları, CI + test kapsamı rozetleri | JOSS için İngilizce README + kullanım kılavuzu + testler + GitHub Actions | v1.0 |
+
+### Ayrı bir fikir: R/tmap betiği olarak dışa aktarma
+Hakemler ve R kullanan araştırmacılar için harita ayarından **çalıştırılabilir bir R betiği** (`sf` + `tmap`) ve veri
+(GeoJSON) üretilebilir. Böylece harita kodla yeniden üretilebilir. Bu yöntem bölümünde güçlü bir yeniden üretilebilirlik
+kanıtıdır ve kullanıcının R iş akışıyla (ggplot2, tez analizleri) birleşir. Betik dışa aktarılan bir metin olduğu için
+GPL sorunu yaratmaz: tmap'in koduna değil, API'sine dayanır. Yer: **v0.5**.
+
+## 6. Kaynaklar
 - Nature — final submission: https://www.nature.com/nature/for-authors/final-submission
 - Nature research figure guide — specifications: https://research-figure-guide.nature.com/figures/preparing-figures-our-specifications
 - PLOS ONE — figures (maps section): https://journals.plos.org/plosone/s/figures
@@ -158,3 +193,5 @@ basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri derg
 - MaskMyPy: https://pmc.ncbi.nlm.nih.gov/articles/PMC12065331/
 - Koroplet ve eşit alan: https://arxiv.org/abs/2008.13592 · https://axismaps.com/guide/choropleth
 - JOSS gönderim ve inceleme: https://joss.readthedocs.io/en/latest/submitting.html · https://joss.readthedocs.io/en/latest/review_criteria.html
+- tmap: https://github.com/r-tmap/tmap · belgeler https://r-tmap.github.io/tmap/ · etiket yerleşimi vignettes/adv_labels.Rmd
+- Tennekes 2018, tmap: Thematic Maps in R, J Stat Softw 84(6): https://doi.org/10.18637/jss.v084.i06

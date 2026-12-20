@@ -1,6 +1,7 @@
 // Dergi ön ayarları, nokta denetimi ve dışa aktarma öncesi kontrol.
-import { VERI, turkiyeMi, etkinIller, birimAnahtariMi } from './veri.js';
-import { cokgenIcinde } from './geo.js';
+import { siniflandir } from './sinif.js?v=1016bbec18';
+import { VERI, turkiyeMi, etkinIller, birimAnahtariMi, birimler } from './veri.js?v=1016bbec18';
+import { cokgenIcinde } from './geo.js?v=1016bbec18';
 
 // Genişlikler cm. dogrulandi: değerler yayıncının yazar rehberinden okundu (GELISTIRME-PLANI.md §1);
 // false olanlar yaygın değerlerdir, derginin kendi rehberiyle karşılaştırılmalıdır.
@@ -96,6 +97,7 @@ const AYIRT_ESIGI = 12;   // bu ΔE'nin altındaki iki renk küçük alanlarda k
 // Haritada yan yana duran renkler (kullanılan tabakalar ve boş ilçe) normal görüşte ve üç renk körlüğü türünde
 // karşılaştırılır; en kötü çift döner.
 export function renkDenetimi(d) {
+  if (d.boyama === 'deger') return { sayi: 0, sorunlar: [] };   // sıralı/ıraksak paletler hazır ve sınanmış
   const kullanilan = new Set(Object.entries(d.ilceler).filter(([a]) => birimAnahtariMi(d, a)).map(([, e]) => e.tabaka).filter(Boolean));
   const renkler = d.tabakalar.filter((t) => kullanilan.has(t.ad)).map((t) => [t.ad, t.renk]);
   if (renkler.length && d.lejant.bos) renkler.push([d.lejant.bos, d.renk.bos]);
@@ -159,6 +161,20 @@ export function onKontrol(d, cizim) {
     if (nd.disarda) uyari(`${nd.disarda} nokta ${yer} dışında: ${noktaOzeti(nd)}. Koordinatları${turkiyeMi(d) ? '' : ' ya da il seçimini'} kontrol edin.`);
     else tamam(`${d.noktalar.length} noktanın hepsi ${turkiyeMi(d) ? 'Türkiye sınırı' : 'seçili illerin'} içinde.`);
     bilgi('Noktalar kesin konumlarıyla çiziliyor. Çiftlik ya da hane düzeyindeyse yayımlamadan önce konumu gizlemeyi (maskelemeyi) düşünün.');
+  }
+  // sayısal koroplet
+  if (d.boyama === 'deger') {
+    const bs = birimler(d);
+    const vs = bs.map((c) => d.ilceler[c.anahtar]?.deger).filter(Number.isFinite);
+    const birim = turkiyeMi(d) ? 'il' : 'ilçe';
+    if (!vs.length) uyari(`Hiçbir ${birim} için sayısal değer yok. Listeden ya da “Tablo yükle” ile “deger” sütununu girin.`);
+    else {
+      const s = siniflandir(vs, d.sayisal);
+      tamam(`${vs.length}/${bs.length} ${birim} değerli; ${s.k} sınıf.`);
+      if (s.uyari) uyari(s.uyari);
+      if (s.k > 7) uyari(`${s.k} sınıf var; basılı haritada 7'den fazla ton zor ayırt edilir.`);
+      if (!d.sayisal.baslik.trim()) uyari('Lejant başlığı boş: değerin ne olduğunu ve birimini yazın (ör. “Seroprevalans (%)”).');
+    }
   }
   // renkler
   const rd = renkDenetimi(d);

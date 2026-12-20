@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Şekil Stüdyosu · Çalışma alanı haritası</title>
 <meta name="description" content="Türkiye il/ilçe çalışma alanı haritası: örnekleme tabakaları, örnekleme noktaları, konum eki; SVG, 600 dpi PNG ve PDF çıktı.">
-<link rel="stylesheet" href="css/stil.css">
+<link rel="stylesheet" href="css/stil.css?v=1016bbec18">
 </head>
 <body>
 <header class="ust">
@@ -105,14 +105,42 @@
     </details>
 
     <details open>
-      <summary>Örnekleme tabakaları</summary>
+      <summary>Boyama</summary>
       <div class="alan">
-        <div id="tabakalar"></div>
-        <div class="satir-dugme">
-          <button type="button" class="kucuk" id="tabaka-ekle">+ Tabaka</button>
-          <select id="palet" aria-label="Palet uygula"><option value="">Palet uygula…</option></select>
+        <label class="satir"><span>Haritayı boya</span>
+          <select data-yol="boyama" data-panel><option value="tabaka">Örnekleme tabakasına göre (kategorik)</option><option value="deger">Sayısal değere göre (koroplet)</option></select></label>
+        <div class="yalniz-tabaka">
+          <div id="tabakalar"></div>
+          <div class="satir-dugme">
+            <button type="button" class="kucuk" id="tabaka-ekle">+ Tabaka</button>
+            <select id="palet" aria-label="Palet uygula"><option value="">Palet uygula…</option></select>
+          </div>
+          <p class="ipucu">Sıra lejant sırasıdır. Haritada “Boya” moduyla <span data-tr-metin="illeri">ilçeleri</span> hızlıca atayabilirsiniz.</p>
         </div>
-        <p class="ipucu">Sıra lejant sırasıdır. Haritada “Boya” moduyla <span data-tr-metin="illeri">ilçeleri</span> hızlıca atayabilirsiniz.</p>
+        <div class="yalniz-deger">
+          <label class="satir"><span>Lejant başlığı</span><input data-yol="sayisal.baslik" placeholder="ör. Seroprevalans (%)"></label>
+          <label class="satir"><span>Sınıflandırma</span>
+            <select data-yol="sayisal.yontem" data-panel>
+              <option value="jenks">Doğal kırılmalar (Jenks)</option>
+              <option value="quantile">Eşit sayılı dilim (quantile)</option>
+              <option value="esit">Eşit aralık (yuvarlak sınırlar)</option>
+              <option value="esik">Elle eşikler</option>
+            </select></label>
+          <label class="satir yalniz-otosinif"><span>Sınıf sayısı</span><input type="number" min="2" max="9" step="1" data-yol="sayisal.sinif"></label>
+          <label class="satir yalniz-esik"><span>Eşikler</span><input id="sayisal-esik" placeholder="ör. 5; 10; 20 (sınıf sınırları)"></label>
+          <label class="satir"><span>Palet</span><select data-yol="sayisal.palet" id="sayisal-palet"></select></label>
+          <label class="onay"><input type="checkbox" data-yol="sayisal.ters"> Paleti ters çevir</label>
+          <div class="izgara2">
+            <label title="Iraksak palette bu değer bir sınıf sınırı olur; altı bir renkte, üstü öbür renkte">Orta nokta (ıraksak)<input type="number" step="any" data-yol="sayisal.orta" placeholder="yok"></label>
+            <label>Ondalık basamak<input type="number" min="0" max="4" step="1" data-yol="sayisal.ondalik" placeholder="otomatik"></label>
+          </div>
+          <div class="izgara2">
+            <label>Birim (lejantta)<input data-yol="sayisal.birim" placeholder="ör. %"></label>
+            <label>Değersiz birim satırı<input data-yol="sayisal.veri_yok" placeholder="(boşsa gösterilmez)"></label>
+          </div>
+          <div id="sinif-onizleme" class="sinif-onizleme"></div>
+          <p class="ipucu">Değerleri <span data-tr-metin="İller">İlçeler</span> listesinden ya da “Tablo yükle” ile <code>deger</code> sütunundan girin (ondalık virgül olabilir). Sınıf sayısı 5–7'yi geçmesin; sıralı paletler azdan çoğa açıktan koyuya gider.</p>
+        </div>
       </div>
     </details>
 
@@ -196,6 +224,6 @@
   </section>
 </main>
 <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
-<script type="module" src="js/uygulama.js"></script>
+<script type="module" src="js/uygulama.js?v=1016bbec18"></script>
 </body>
 </html>

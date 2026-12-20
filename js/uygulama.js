@@ -1,11 +1,12 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
-import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js';
-import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js';
-import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js';
-import { ciz, CM, ilSinirRengi } from './ciz.js';
-import { cokgenIcinde } from './geo.js';
-import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js';
-import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js';
+import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=1016bbec18';
+import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js?v=1016bbec18';
+import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=1016bbec18';
+import { ciz, CM, ilSinirRengi } from './ciz.js?v=1016bbec18';
+import { cokgenIcinde } from './geo.js?v=1016bbec18';
+import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=1016bbec18';
+import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js?v=1016bbec18';
+import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=1016bbec18';
 
 const ANAHTAR = 'sekil-studyo.harita.v1';
 const $ = (s) => document.querySelector(s);
@@ -82,6 +83,7 @@ function cizHarita() {
   olcekle();
   clearTimeout(cizHarita.t);
   cizHarita.t = setTimeout(kontrolKur, 250);
+  sinifOnizlemeKur();
   $('#olcu').textContent = `${String(D.boyut.gen).replace('.', ',')} × ${String(D.boyut.yuk).replace('.', ',')} cm`;
 }
 function olcekle() {
@@ -131,8 +133,33 @@ const KAPSAM_IPUCU = {
   ilce: 'Seçtiğiniz illerin ilçeleri boyanır; komşu iller gri, Türkiye konum ekiyle.',
   turkiye: 'Türkiye’nin tamamı; her il bir birimdir. İllere tabaka ve n verin (tablo ya da “Boya” moduyla), noktalar Türkiye’nin her yerine eklenebilir.',
 };
+// sayısal koroplet: sınıfların rengi, aralığı ve kaç birim düştüğü (lejantın panel önizlemesi)
+const degerMi = () => D.boyama === 'deger';
+function sinifOnizlemeKur() {
+  const kap = $('#sinif-onizleme');
+  if (!degerMi()) return kap.replaceChildren();
+  const vs = birimler(D).map((c) => D.ilceler[c.anahtar]?.deger).filter(Number.isFinite);
+  if (!vs.length) return kap.replaceChildren(h('p', { class: 'ipucu' }, `Henüz değer yok. ${turkiyeMi(D) ? 'İller' : 'İlçeler'} listesindeki “değer” kutularına yazın ya da tablo yükleyin.`));
+  const s = siniflandir(vs, D.sayisal);
+  const adet = new Array(s.k).fill(0);
+  for (const v of vs) adet[sinifBul(v, s.sinirlar)]++;
+  const et = sinifEtiketleri(s.sinirlar, D.sayisal.ondalik, ',', D.sayisal.birim);
+  kap.replaceChildren(...et.map((ad, i) => h('div', { class: 'sinif' }, h('span', { class: 'kutu', style: `background:${s.renkler[i]}` }), ad, h('span', { class: 'adet', title: `Bu sınıftaki ${birimAdi()} sayısı` }, adet[i]))),
+    ...(s.uyari ? [h('p', { class: 'ipucu' }, s.uyari)] : []));
+}
+function esikOku(metin) {
+  const t = metin.trim();
+  if (!t) return [];
+  let parca = t.split(/[;\s]+/).filter(Boolean);
+  if (parca.length === 1 && /,.*,/.test(t)) parca = t.split(',');   // "5,10,20": virgül ayırıcı
+  return parca.map((x) => Number(x.replace(',', '.'))).filter(Number.isFinite).sort((a, b) => a - b);
+}
+
 function kapsamKur() {
   document.body.dataset.kapsam = D.kapsam;
+  document.body.dataset.boyama = D.boyama;
+  document.body.dataset.sinif = D.sayisal.yontem;
+  if (document.activeElement !== $('#sayisal-esik')) $('#sayisal-esik').value = D.sayisal.esikler.map((x) => String(x).replace('.', ',')).join('; ');
   $('#kapsam').value = D.kapsam;
   $('#kapsam-ipucu').textContent = KAPSAM_IPUCU[D.kapsam];
   for (const el of document.querySelectorAll('[data-tr-metin]')) {
@@ -228,9 +255,12 @@ function ilceTablosuKur() {
       const e = D.ilceler[c.anahtar] || {};
       satirlar.push(h('div', { class: 'ilce-satir' + (U.secili === c.anahtar ? ' secili' : ''), 'data-anahtar': c.anahtar },
         h('button', { type: 'button', class: 'ilce-ad', onclick: () => { U.secili = c.anahtar; cizHarita(); ilceTablosuKur(); } }, c.ad),
-        h('select', { 'aria-label': `${c.ad} tabakası`, onchange: (ev) => ilceYaz(c.anahtar, 'tabaka', ev.target.value, true) },
-          h('option', { value: '' }, '—'),
-          ...D.tabakalar.map((t) => h('option', { value: t.ad, selected: e.tabaka === t.ad }, t.ad))),
+        degerMi()
+          ? h('input', { type: 'number', step: 'any', value: e.deger ?? '', placeholder: 'değer', 'aria-label': `${c.ad} değeri`, class: 'deger',
+            onchange: (ev) => ilceYaz(c.anahtar, 'deger', ev.target.value === '' ? null : Number(ev.target.value), true) })
+          : h('select', { 'aria-label': `${c.ad} tabakası`, onchange: (ev) => ilceYaz(c.anahtar, 'tabaka', ev.target.value, true) },
+            h('option', { value: '' }, '—'),
+            ...D.tabakalar.map((t) => h('option', { value: t.ad, selected: e.tabaka === t.ad }, t.ad))),
         h('input', { type: 'number', min: '0', step: '1', value: e.n ?? '', placeholder: 'n', 'aria-label': `${c.ad} n`, oninput: (ev) => ilceYaz(c.anahtar, 'n', ev.target.value === '' ? null : Number(ev.target.value)) }),
       ));
     }
@@ -400,6 +430,7 @@ function tikla(ev, s) {
     if (U.secili) document.querySelector(`.ilce-satir[data-anahtar="${CSS.escape(U.secili)}"]`)?.scrollIntoView({ block: 'nearest' });
   } else if (U.mod === 'boya') {
     if (!s.ilce) return;
+    if (degerMi()) return bildir('Sayısal boyamada renk değerden gelir: değeri listeden ya da tablodan girin. Tabakayla boyamak için “Haritayı boya”yı değiştirin.');
     const a = s.ilce.dataset.ilce;
     const mevcut = D.ilceler[a]?.tabaka;
     ilceYaz(a, 'tabaka', U.firca && mevcut !== U.firca ? U.firca : null, true);
@@ -491,6 +522,8 @@ $('#tabaka-ekle').addEventListener('click', () => degistir((d) => {
   let i = d.tabakalar.length + 1; while (d.tabakalar.some((t) => t.ad === `Tabaka ${i}`)) i++;
   d.tabakalar.push({ ad: `Tabaka ${i}`, renk: '#cccccc' });
 }, { panel: true, gecmisZorla: true }));
+for (const [ad, p] of Object.entries(SAYISAL_PALETLER)) $('#sayisal-palet').append(h('option', { value: ad }, ad + (p.tur === 'iraksak' ? '' : '')));
+$('#sayisal-esik').addEventListener('change', (e) => degistir((d) => (d.sayisal.esikler = esikOku(e.target.value)), { panel: true, gecmisZorla: true }));
 const palet = $('#palet');
 for (const ad of Object.keys(PALETLER)) palet.append(h('option', { value: ad }, ad));
 palet.addEventListener('change', () => {
@@ -505,7 +538,7 @@ for (const el of document.querySelectorAll('[data-yol]')) {
     else if (el.type === 'number') v = el.value === '' ? null : Number(el.value);
     else if (el.type === 'range') v = Number(el.value);
     else v = el.value;
-    degistir((d) => yolYaz(d, el.dataset.yol, v));
+    degistir((d) => yolYaz(d, el.dataset.yol, v), { panel: el.hasAttribute('data-panel') });
   });
 }
 
@@ -582,9 +615,10 @@ $('#birim-sablon').addEventListener('click', () => {
   const liste = tr ? [...birimler(D)].sort((a, b) => trSirala(a.ad, b.ad)) : birimler(D);
   const satirlar = liste.map((c) => {
     const e = D.ilceler[c.anahtar] || {};
-    return tr ? [c.ad, e.tabaka || '', e.n ?? ''] : [VERI.ilKod[c.kod].ad, c.ad, e.tabaka || '', e.n ?? ''];
+    const v = Number.isFinite(e.deger) ? String(e.deger).replace('.', ',') : '';
+    return [...(tr ? [c.ad] : [VERI.ilKod[c.kod].ad, c.ad]), e.tabaka || '', v, e.n ?? ''];
   });
-  metinIndir(csvYaz(tr ? ['il', 'tabaka', 'n'] : ['il', 'ilce', 'tabaka', 'n'], satirlar), dosyaAdi() + '_tablo.csv');
+  metinIndir(csvYaz([...(tr ? ['il'] : ['il', 'ilce']), 'tabaka', 'deger', 'n'], satirlar), dosyaAdi() + '_tablo.csv');
   bildir(`Şablon indirildi (${liste.length} ${birimAdi()}). Tabaka adları: ${D.tabakalar.map((t) => t.ad).join(', ')}; yeni ad yazarsanız yeni tabaka açılır.`);
 });
 $('#birim-csv').addEventListener('change', async (e) => {
@@ -616,6 +650,7 @@ $('#birim-csv').addEventListener('change', async (e) => {
           o.tabaka = k.tabaka;
         }
         if (k.n !== undefined) o.n = k.n;
+        if (k.deger !== undefined) o.deger = k.deger;
         d.ilceler[a] = o;
       }
     }, { panel: true, gecmisZorla: true });

@@ -1,5 +1,6 @@
 // Harita durumu: varsayılanlar, ayar dosyası (harita.py harita_ayar.json ile uyumlu) okuma/yazma.
-import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js';
+import { SAYISAL_PALETLER } from './sinif.js?v=1016bbec18';
+import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=1016bbec18';
 
 export const SURUM = '0.1.0';
 
@@ -33,6 +34,8 @@ export function varsayilan() {
       { ad: 'Düşük risk', renk: '#fddbc7' },
       { ad: 'Karşılaştırma', renk: '#92c5de' },
     ],
+    boyama: 'tabaka',        // tabaka: kategorik (örnekleme tabakası) | deger: sayısal koroplet (birimlerin "deger" alanı)
+    sayisal: { baslik: 'Değer', yontem: 'jenks', sinif: 5, esikler: [], palet: 'Mavi (sıralı)', ters: false, orta: null, ondalik: null, birim: '', veri_yok: 'Veri yok' },
     ilceler: {},
     gruplar: [{ ad: 'Örnekleme noktası', renk: '#1d1d1b', sekil: 'daire', boyut: 4 }],
     noktalar: [],
@@ -62,7 +65,7 @@ export function tamamla(d) {
   d = d && typeof d === 'object' ? d : {};
   const v = varsayilan();
   const out = { ...v, ...d };
-  for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk', 'alanlar']) out[k] = { ...v[k], ...(d[k] && typeof d[k] === 'object' ? d[k] : {}) };
+  for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk', 'alanlar', 'sayisal']) out[k] = { ...v[k], ...(d[k] && typeof d[k] === 'object' ? d[k] : {}) };
   // v0.1 varsayılan kaynak satırı (OSM sınırları) yeni veriye göre güncellenir; kullanıcının kendi metni korunur
   if (typeof out.kaynak === 'string' && out.kaynak.includes(ESKI_KAYNAK)) out.kaynak = out.kaynak.replace(ESKI_KAYNAK, v.kaynak);
   // v0.1'in gri zemini (deniz ayrımı yoktu) yeni deniz rengine geçer
@@ -84,6 +87,21 @@ function temizle(d, v) {
   d.boyut = { gen: sayi(d.boyut.gen, 6, 30, v.boyut.gen), yuk: sayi(d.boyut.yuk, 5, 30, v.boyut.yuk), oto: !!d.boyut.oto };
   d.dil = secenek(d.dil, ['tr', 'en'], 'tr');
   d.kapsam = secenek(d.kapsam, ['ilce', 'turkiye'], 'ilce');
+  d.boyama = secenek(d.boyama, ['tabaka', 'deger'], 'tabaka');
+  {
+    const s = d.sayisal, vs = v.sayisal;
+    const sonlu = (x) => x !== null && x !== '' && Number.isFinite(Number(x));
+    d.sayisal = {
+      baslik: metinMi(s.baslik, vs.baslik), birim: metinMi(s.birim), veri_yok: metinMi(s.veri_yok, vs.veri_yok),
+      yontem: secenek(s.yontem, ['jenks', 'quantile', 'esit', 'esik'], vs.yontem),
+      sinif: Math.round(sayi(s.sinif, 2, 9, vs.sinif)),
+      esikler: (Array.isArray(s.esikler) ? s.esikler : []).filter(sonlu).map(Number).slice(0, 12),
+      palet: SAYISAL_PALETLER[s.palet] ? s.palet : vs.palet,
+      ters: !!s.ters,
+      orta: sonlu(s.orta) ? Number(s.orta) : null,
+      ondalik: sonlu(s.ondalik) ? Math.round(sayi(s.ondalik, 0, 4, 0)) : null,
+    };
+  }
   d.dergi = d.dergi && typeof d.dergi === 'object' && typeof d.dergi.id === 'string' ? { id: d.dergi.id, gen: sayi(d.dergi.gen, 6, 30, null) } : null;
   d.duzen = secenek(d.duzen, ['tek', 'buyutec_dikey', 'buyutec_yatay', 'buyutec_tr_dikey', 'buyutec_tr_yatay'], v.duzen);
   d.alanlar = { mod: secenek(d.alanlar.mod, ['oto', 'tek', 'ayri'], 'oto'), dizilim: secenek(d.alanlar.dizilim, ['oto', 'yan', 'alt'], 'oto'), baslik: d.alanlar.baslik !== false };
@@ -122,6 +140,7 @@ function temizle(d, v) {
       const o = {};
       if (e.tabaka) o.tabaka = metinMi(e.tabaka);
       if (e.n !== undefined && e.n !== null && e.n !== '' && Number.isFinite(Number(e.n))) o.n = Number(e.n);
+      if (e.deger !== undefined && e.deger !== null && e.deger !== '' && Number.isFinite(Number(e.deger))) o.deger = Number(e.deger);
       if (nokta2(e.konum)) o.konum = nokta2(e.konum);
       if (e.etiket) o.etiket = metinMi(e.etiket);
       if (Object.keys(o).length) ilceler[a] = o;
@@ -155,6 +174,8 @@ const VARSAYILAN_METIN = [
   ['lejant.baslik', 'Örnekleme tabakası (n = örnek sayısı)', 'Sampling stratum (n = number of samples)'],
   ['lejant.bos', 'Örnekleme yapılmayan ilçe', 'District not sampled'],
   ['lejant.bos', 'Örnekleme yapılmayan il', 'Province not sampled'],
+  ['sayisal.baslik', 'Değer', 'Value'],
+  ['sayisal.veri_yok', 'Veri yok', 'No data'],
   ['kaynak', 'İl/ilçe sınırları: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO).',
     'Province/district boundaries: General Command of Mapping (Türkiye), OCHA COD-AB Türkiye (HDX, CC BY-IGO).'],
 ];
@@ -212,6 +233,7 @@ export function ayarDosyasi(d) {
       const o = {};
       if (e.tabaka) o.tabaka = e.tabaka;
       if (e.n !== undefined && e.n !== null && e.n !== '') o.n = Number(e.n);
+      if (Number.isFinite(e.deger)) o.deger = e.deger;
       if (e.konum) o.konum = e.konum;
       if (e.etiket) o.etiket = e.etiket;
       if (Object.keys(o).length) iller[c.ad] = o;
@@ -242,6 +264,7 @@ export function ayarDosyasi(d) {
     const o = {};
     if (e.tabaka) o.tabaka = e.tabaka;
     if (e.n !== undefined && e.n !== null && e.n !== '') o.n = Number(e.n);
+    if (Number.isFinite(e.deger)) o.deger = e.deger;
     if (e.konum) o.konum = e.konum;
     if (e.etiket) o.etiket = e.etiket;
     if (Object.keys(o).length) ilceObj[ad(c)] = o;
@@ -293,6 +316,7 @@ export async function ayarOku(obj) {
     const o = {};
     if (e.tabaka) o.tabaka = e.tabaka;
     if (e.n !== undefined) o.n = e.n;
+    if (e.deger !== undefined) o.deger = e.deger;
     if (e.konum) o.konum = e.konum;
     if (e.etiket) o.etiket = e.etiket;
     d.ilceler[c.anahtar] = o;

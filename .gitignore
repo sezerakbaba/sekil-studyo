@@ -4,3 +4,7 @@ __pycache__/
 .claude/settings.local.json
 calisma-alani-haritasi/veri/
 calisma-alani-haritasi_v2.zip
+
+# Kullanıcının yerel sınır verileri (kaynağı/lisansı belirsiz; herkese açık depoya girmez)
+İl_İlçe_Sınır_ve_Yerleşim_Verisi_2026/
+*.rar

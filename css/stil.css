@@ -1,6 +1,12 @@
 [hidden] { display: none !important; }   /* .satir gibi display verilen öğelerde de gizlensin */
 /* harita türüne göre görünen denetimler */
 body[data-kapsam="turkiye"] .yalniz-ilce { display: none !important; }
+body[data-boyama="deger"] .yalniz-tabaka, body:not([data-boyama="deger"]) .yalniz-deger { display: none !important; }
+body[data-sinif="esik"] .yalniz-otosinif, body:not([data-sinif="esik"]) .yalniz-esik { display: none !important; }
+.sinif-onizleme { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; font-size: 12px; }
+.sinif-onizleme .sinif { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; }
+.sinif-onizleme .kutu { width: 22px; height: 12px; border: 1px solid #8a8a8a; }
+.sinif-onizleme .adet { color: var(--soluk); font-variant-numeric: tabular-nums; }
 
 :root {
   --zemin: #eceae4;

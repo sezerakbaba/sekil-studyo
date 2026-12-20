@@ -1,8 +1,9 @@
 // Haritayı SVG metni olarak çizer. Aynı fonksiyon ekranda (ui=true: tıklanır/sürüklenir öğeler) ve
 // dışa aktarmada (ui=false: temiz SVG) kullanılır.
-import { VERI, birimler, turkiyeMi } from './veri.js';
-import { ARIMO } from './fontlar.js';
-import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js';
+import { VERI, birimler, turkiyeMi } from './veri.js?v=1016bbec18';
+import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=1016bbec18';
+import { ARIMO } from './fontlar.js?v=1016bbec18';
+import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=1016bbec18';
 
 export const PT = 4 / 3;          // 1 pt = 4/3 px (96 dpi)
 export const CM = 96 / 2.54;      // 1 cm kaç px
@@ -351,7 +352,7 @@ function ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui) {
   const liste = [];
   for (const c of ilceler) {
     const e = d.ilceler[c.anahtar] || {};
-    const ornekli = !!e.tabaka;
+    const ornekli = degerMi(d) ? Number.isFinite(e.deger) : !!e.tabaka;
     if (mod === 'ornekli' && !ornekli) continue;
     const ad = e.etiket || c.ad;
     const satirlar = ad.split('\n');
@@ -418,9 +419,20 @@ function ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui) {
   return sonuc;
 }
 
+// ---------- boyama: tabaka (kategorik) ya da sayısal değer (sınıflı koroplet) ----------
+const degerMi = (d) => d.boyama === 'deger';
+export function boyaHazirla(d, ilceler) {
+  if (degerMi(d)) {
+    const s = siniflandir(ilceler.map((c) => d.ilceler[c.anahtar]?.deger).filter(Number.isFinite), d.sayisal);
+    return { sinif: s, renk: (e) => { const i = sinifBul(e?.deger, s.sinirlar); return i >= 0 ? s.renkler[i] : d.renk.bos; } };
+  }
+  const tabakaRenk = Object.fromEntries(d.tabakalar.map((t) => [t.ad, t.renk]));
+  return { sinif: null, renk: (e) => (e?.tabaka && tabakaRenk[e.tabaka]) || d.renk.bos };
+}
+
 // ---------- ana çizim ----------
 // Bir panelin haritası: zemin, komşu ülke/il, ilçeler, sınırlar, ızgara, adlar, noktalar, çerçeve, koordinatlar.
-function panelCiz(d, ui, A, i, fs, engeller, tabakaRenk) {
+function panelCiz(d, ui, A, i, fs, engeller, renkAl) {
   const da = (s) => (ui ? ` ${s}` : '');
   const { F, f } = A;
   const gor = f.gorunum;
@@ -455,7 +467,7 @@ function panelCiz(d, ui, A, i, fs, engeller, tabakaRenk) {
   // ilçeler (dolgu)
   for (const c of ilceler) {
     const e = d.ilceler[c.anahtar] || {};
-    const renk = (e.tabaka && tabakaRenk[e.tabaka]) || d.renk.bos;
+    const renk = renkAl(e);
     const secili = ui && ui.secili === c.anahtar;
     o.push(`<path d="${yol(c.g, f, bs)}" fill="${renk}" stroke="${d.renk.ilce_sinir}" stroke-width="0.5" stroke-linejoin="round"${da(`data-ilce="${esc(c.anahtar)}" class="ilce${secili ? ' secili' : ''}"`)}/>`);
   }
@@ -610,11 +622,11 @@ export function ciz(d, ui = null) {
 
   const o = [];
   o.push(`<rect x="0" y="0" width="${r(W)}" height="${r(H)}" fill="#ffffff"/>`);
-  const tabakaRenk = Object.fromEntries(d.tabakalar.map((t) => [t.ad, t.renk]));
+  const { renk: renkAl } = boyaHazirla(d, ilceler);
   const rapor = { gizli: [], tasinan: [], bant: bantAdlar };
   let yabanci = false;
   alanlar.forEach((A, i) => {
-    const p = panelCiz(d, ui, A, i, fs, engeller, tabakaRenk);
+    const p = panelCiz(d, ui, A, i, fs, engeller, renkAl);
     o.push(p.svg);
     rapor.gizli.push(...p.etk.gizli);
     rapor.tasinan.push(...p.etk.tasinan);
@@ -770,13 +782,23 @@ function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
     if (e?.tabaka) toplam[e.tabaka] = (toplam[e.tabaka] || 0) + (Number(e.n) || 0);
   }
   const satirlar = [];
-  const kullanilan = new Set(ilceler.map((c) => d.ilceler[c.anahtar]?.tabaka).filter(Boolean));
-  for (const t of d.tabakalar) {
-    if (!d.lejant.kullanilmayan && !kullanilan.has(t.ad)) continue;
-    const n = toplam[t.ad];
-    satirlar.push({ tip: 'kutu', renk: t.renk, ad: t.ad + (d.lejant.n && n ? ` (n = ${n})` : '') });
+  const deger = degerMi(d);
+  const baslik = deger ? d.sayisal.baslik : d.lejant.baslik;   // aşağıda başlık olarak bu kullanılır
+  if (deger) {
+    // sınıflar küçükten büyüğe; boş birim "veri yok" satırıyla
+    const s = boyaHazirla(d, ilceler).sinif;
+    const etiket = sinifEtiketleri(s.sinirlar, d.sayisal.ondalik, soz(d).ondalik, d.sayisal.birim);
+    etiket.forEach((ad, i) => satirlar.push({ tip: 'kutu', renk: s.renkler[i], ad }));
+    if (d.sayisal.veri_yok && ilceler.some((c) => !Number.isFinite(d.ilceler[c.anahtar]?.deger))) satirlar.push({ tip: 'kutu', renk: d.renk.bos, ad: d.sayisal.veri_yok });
+  } else {
+    const kullanilan = new Set(ilceler.map((c) => d.ilceler[c.anahtar]?.tabaka).filter(Boolean));
+    for (const t of d.tabakalar) {
+      if (!d.lejant.kullanilmayan && !kullanilan.has(t.ad)) continue;
+      const n = toplam[t.ad];
+      satirlar.push({ tip: 'kutu', renk: t.renk, ad: t.ad + (d.lejant.n && n ? ` (n = ${n})` : '') });
+    }
+    if (d.lejant.bos) satirlar.push({ tip: 'kutu', renk: d.renk.bos, ad: d.lejant.bos });
   }
-  if (d.lejant.bos) satirlar.push({ tip: 'kutu', renk: d.renk.bos, ad: d.lejant.bos });
   const sayi = {};
   for (const p of d.noktalar) sayi[p.grup] = (sayi[p.grup] || 0) + 1;
   for (const g of d.gruplar) if (sayi[g.ad]) satirlar.push({ tip: 'nokta', g, ad: g.ad + (d.lejant.n ? ` (n = ${sayi[g.ad]})` : '') });
@@ -795,7 +817,7 @@ function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
   }
   const pad = serbest ? 0 : 5;
   const baslikPx = px * 1.04;
-  const baslikW = d.lejant.baslik ? genislik(d.lejant.baslik, baslikPx, true) : 0;
+  const baslikW = baslik ? genislik(baslik, baslikPx, true) : 0;
   const sutunW = Math.max(0, ...satirlar.map((s) => genislik(s.ad, px))) + kutuW + 5;
   const sutunAra = 14;
   let ns = 1;
@@ -807,7 +829,7 @@ function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
   const w = Math.max(baslikW, ns * sutunW + (ns - 1) * sutunAra) + pad * 2;
   let y0 = pad;
   const o = [];
-  if (d.lejant.baslik) { o.push(metin(pad, y0 + baslikPx * 0.8, d.lejant.baslik, { boy: boy * 1.04, kalin: true, hiza: 'start', renk: '#1a1a1a' })); y0 += baslikPx * 1.5; }
+  if (baslik) { o.push(metin(pad, y0 + baslikPx * 0.8, baslik, { boy: boy * 1.04, kalin: true, hiza: 'start', renk: '#1a1a1a' })); y0 += baslikPx * 1.5; }
   satirlar.forEach((s, i) => {
     const x = pad + Math.floor(i / nr) * (sutunW + sutunAra);
     const cy = y0 + (i % nr) * satirH + satirH / 2 - 1;

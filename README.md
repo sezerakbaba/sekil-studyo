@@ -11,8 +11,14 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
   - *Türkiye, il bazında:* 81 ilin tamamı; her il bir birimdir. İllere tabaka ve n atanır, il adları çakışmadan yazılır,
     deniz adları ve ülke sınırı çizilir, noktalar Türkiye'nin her yerine eklenebilir. Konum eki ve büyüteç bu türde yoktur.
   - İki türün verisi ayrı saklanır; tür değiştirmek ötekini silmez.
-- **İl/ilçe tablosu (CSV):** “Şablon indir” birimlerin listesini (`il;tabaka;n` ya da `il;ilce;tabaka;n`) Excel'e uygun
-  verir; doldurup “Tablo yükle” ile açınca tabaka ve n yazılır, tabloda olup listede olmayan tabaka yeni tabaka olarak
+- **Sayısal koroplet** (“Boyama” bölümünde “Sayısal değere göre”): il ya da ilçe başına bir sayı (ör. seroprevalans %)
+  sınıflara ayrılıp boyanır. Sınıflandırma: doğal kırılmalar (Fisher–Jenks), eşit sayılı dilim, eşit aralık (yuvarlak
+  sınırlar) ya da elle eşikler; 2–9 sınıf. ColorBrewer sıralı/ıraksak paletler, viridis ve siyah-beyaz baskı için gri;
+  ıraksak palette “orta nokta” bir sınıf sınırı olur, altı ve üstü ayrı renk alır. Lejant aralıkları ondalık virgülle
+  ve isteğe bağlı birimle yazar, değersiz birimler “Veri yok” satırında. Panelde her sınıfa kaç birim düştüğü görünür;
+  kontrol listesi boş değerleri, düşen sınıfları ve 7'den fazla sınıfı uyarır.
+- **İl/ilçe tablosu (CSV):** “Şablon indir” birimlerin listesini (`il;tabaka;deger;n` ya da `il;ilce;tabaka;deger;n`) Excel'e uygun
+  verir; doldurup “Tablo yükle” ile açınca tabaka, değer (`deger`, `oran`, `yuzde`, `prevalans` başlıkları da olur) ve n yazılır, tabloda olup listede olmayan tabaka yeni tabaka olarak
   açılır. Kısa il adları (Afyon, Urfa, Maraş, Antep, İçel) tanınır; bulunamayan adlar bildirilir.
 - İl seç (açılır listeden, birden çok il olabilir); komşu iller gri, adları görünen parçalarına yazılır.
 - Her ilin sınırına ayrı renk (il çipindeki renk kutusu ya da tek tıkla “Her ile farklı renk”: renk körlüğüne dayanıklı
@@ -73,6 +79,11 @@ Yerelde `tools/sunucu.py` önbelleği kapatır (değişen JS hemen yüklenir). D
 - Komut satırı: `npx vercel` (ilk sefer giriş ister) → önizleme; `npx vercel --prod` → yayın.
 - Ya da depoyu GitHub’a koyup Vercel’de “Import Project”, Framework: **Other**, Build Command boş, Output: kök.
 `vercel.json` sınır verisini bir hafta önbelleğe alır.
+
+**Sürüm damgası:** GitHub Pages her dosyayı 10 dakika önbellekte tutar; yayından hemen sonra açılan sayfa yeni
+`index.html`'i eski JS modülleriyle birleştirip yeni seçenekleri çalıştırmayabilir. Commit'ten önce
+`python -I tools/surum_damgasi.py` çalıştırın: tüm JS/CSS adreslerine içerikten hesaplanan ortak `?v=…` damgası yazılır,
+içerik değişince tarayıcı dosyaları yeniden ister.
 
 ## Sınır verisini yeniden üretme
 HDX'ten `tur_admin_boundaries.geojson.zip` dosyasını indirip `ham/codab2025/` içine açın

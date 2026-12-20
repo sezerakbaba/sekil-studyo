@@ -1,5 +1,5 @@
 // Örnekleme noktası CSV'si: ayırıcıyı ve sütunları kendisi bulur. Dosya yalnızca tarayıcıda okunur.
-import { ascii } from './veri.js';
+import { ascii } from './veri.js?v=1016bbec18';
 
 // Her alan için önce güçlü, sonra zayıf adlar denenir; bir sütun yalnızca bir alana atanır.
 // "n" (örnek sayısı) ve "e" bilerek yok: sayım sütunu enlem sanılmasın.
@@ -86,6 +86,7 @@ const TABLO_DESEN = {
   il: [/^(il|il adi|province|il_adi|sehir|city)$/],
   ad: [/^(ad|adi|name|birim|yer)$/],
   tabaka: [/^(tabaka|grup|group|sinif|class|kategori|category|stratum|strata|risk|risk grubu)$/],
+  deger: [/^(deger|value|oran|orani|yuzde|percent|prevalans|seroprevalans|prevalence|rate|ratio|deger \(%\))$/],
   n: [/^(n|sayi|ornek sayisi|ornek_sayisi|ornek|adet|count|numune sayisi)$/],
 };
 export function tabloCsvOku(metin) {
@@ -105,7 +106,7 @@ export function tabloCsvOku(metin) {
   if (sutun.il === undefined && sutun.ilce === undefined && sutun.ad === undefined) {
     throw new Error(`İl ya da ilçe sütunu bulunamadı. Başlıklar: ${baslik.join(', ')}. "il" (ve gerekiyorsa "ilce"), "tabaka", "n" adlarını kullanın.`);
   }
-  if (sutun.tabaka === undefined && sutun.n === undefined) throw new Error('"tabaka" ya da "n" sütunu bulunamadı.');
+  if (sutun.tabaka === undefined && sutun.n === undefined && sutun.deger === undefined) throw new Error('"tabaka", "deger" ya da "n" sütunu bulunamadı.');
   const kayitlar = [], hatalar = [];
   for (let i = 1; i < satirlar.length; i++) {
     const h = satirBol(satirlar[i], ayirici);
@@ -117,8 +118,14 @@ export function tabloCsvOku(metin) {
       if (!Number.isFinite(n) || n < 0) { hatalar.push(i + 1); continue; }
       k.n = n;
     }
+    const dHam = al('deger').replace(/\s|%/g, '').replace(',', '.');
+    if (dHam !== '') {
+      const v = Number(dHam);
+      if (!Number.isFinite(v)) { hatalar.push(i + 1); continue; }
+      k.deger = v;
+    }
     if (!k.il && !k.ilce) continue;
-    if (!k.tabaka && k.n === undefined) continue;   // boş satır (şablondan kalan)
+    if (!k.tabaka && k.n === undefined && k.deger === undefined) continue;   // boş satır (şablondan kalan)
     kayitlar.push(k);
   }
   return { kayitlar, hatalar, sutunlar: Object.keys(sutun) };

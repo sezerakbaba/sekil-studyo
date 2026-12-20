@@ -1,5 +1,5 @@
 // Sınır verisini yükler ve ad eşleştirir.
-import { cokgenKutusu } from './geo.js?v=1016bbec18';
+import { cokgenKutusu } from './geo.js?v=983a5d6d0f';
 
 export const VERI = { iller: [], ulke: null, ilKod: {}, ilceler: {}, dunya: null };
 

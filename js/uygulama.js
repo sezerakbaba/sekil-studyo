@@ -1,12 +1,12 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
-import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=1016bbec18';
-import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js?v=1016bbec18';
-import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=1016bbec18';
-import { ciz, CM, ilSinirRengi } from './ciz.js?v=1016bbec18';
-import { cokgenIcinde } from './geo.js?v=1016bbec18';
-import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=1016bbec18';
-import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js?v=1016bbec18';
-import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=1016bbec18';
+import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=983a5d6d0f';
+import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js?v=983a5d6d0f';
+import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=983a5d6d0f';
+import { ciz, CM, ilSinirRengi } from './ciz.js?v=983a5d6d0f';
+import { cokgenIcinde } from './geo.js?v=983a5d6d0f';
+import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=983a5d6d0f';
+import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js?v=983a5d6d0f';
+import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=983a5d6d0f';
 
 const ANAHTAR = 'sekil-studyo.harita.v1';
 const $ = (s) => document.querySelector(s);

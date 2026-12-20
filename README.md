@@ -1,89 +1,106 @@
-# Şekil Stüdyosu — çalışma alanı haritası (v0.1.0)
+# Şekil Stüdyosu — Türkiye çalışma alanı ve tematik harita editörü (v0.2.0)
 
-*Browser-based study-area map editor for Türkiye: district maps of selected provinces or a province-level map of the whole country (sampling strata, sampling points, inset, scale bar); exports SVG, PNG, TIFF and PDF. Interface currently in Turkish.*
+*Browser-based map editor for journal figures of Türkiye: district maps of selected provinces or a province-level map of
+the whole country; sampling strata or numeric choropleth (Jenks, quantile, equal interval, thresholds), sampling points,
+inset/magnifier layouts, journal presets and a pre-submission check list; exports SVG, PNG, TIFF and PDF with an
+embedded open font. Interface in Turkish, figure language Turkish or English.*
 
-Türkiye il/ilçe çalışma alanı haritasını tarayıcıda hazırlayan statik site. Sunucu kodu yok; çizim, CSV okuma ve
-dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönderilmez.
+**Canlı site:** https://sezerakbaba.github.io/sekil-studyo/
 
-## Ne yapar
-- **İki harita türü** (panelin en üstündeki “Harita” bölümü; yeni harita, kurgusal örnek, ayar aç/kaydet de orada):
-  - *Çalışma alanı:* seçili illerin ilçeleri boyanır.
-  - *Türkiye, il bazında:* 81 ilin tamamı; her il bir birimdir. İllere tabaka ve n atanır, il adları çakışmadan yazılır,
-    deniz adları ve ülke sınırı çizilir, noktalar Türkiye'nin her yerine eklenebilir. Konum eki ve büyüteç bu türde yoktur.
-  - İki türün verisi ayrı saklanır; tür değiştirmek ötekini silmez.
-- **Sayısal koroplet** (“Boyama” bölümünde “Sayısal değere göre”): il ya da ilçe başına bir sayı (ör. seroprevalans %)
-  sınıflara ayrılıp boyanır. Sınıflandırma: doğal kırılmalar (Fisher–Jenks), eşit sayılı dilim, eşit aralık (yuvarlak
-  sınırlar) ya da elle eşikler; 2–9 sınıf. ColorBrewer sıralı/ıraksak paletler, viridis ve siyah-beyaz baskı için gri;
-  ıraksak palette “orta nokta” bir sınıf sınırı olur, altı ve üstü ayrı renk alır. Lejant aralıkları ondalık virgülle
-  ve isteğe bağlı birimle yazar, değersiz birimler “Veri yok” satırında. Panelde her sınıfa kaç birim düştüğü görünür;
-  kontrol listesi boş değerleri, düşen sınıfları ve 7'den fazla sınıfı uyarır.
-- **İl/ilçe tablosu (CSV):** “Şablon indir” birimlerin listesini (`il;tabaka;deger;n` ya da `il;ilce;tabaka;deger;n`) Excel'e uygun
-  verir; doldurup “Tablo yükle” ile açınca tabaka, değer (`deger`, `oran`, `yuzde`, `prevalans` başlıkları da olur) ve n yazılır, tabloda olup listede olmayan tabaka yeni tabaka olarak
-  açılır. Kısa il adları (Afyon, Urfa, Maraş, Antep, İçel) tanınır; bulunamayan adlar bildirilir.
-- İl seç (açılır listeden, birden çok il olabilir); komşu iller gri, adları görünen parçalarına yazılır.
-- Her ilin sınırına ayrı renk (il çipindeki renk kutusu ya da tek tıkla “Her ile farklı renk”: renk körlüğüne dayanıklı
-  Okabe-Ito renkleri); renkler farklıysa lejantta il adlarıyla ayrı satır olur, konum eki ve Türkiye panelinde her il
-  kendi renginde görünür. Sınır kalınlığı ince/orta/kalın/çok kalın.
-  İlçe sınırı rengi de ayarlanabilir.
-- Örnekleme tabakaları (ad + renk, sıra = lejant sırası, hazır paletler); ilçeye tabaka ve n ata
-  — listeden ya da üst çubuktaki **Boya** moduyla haritaya tıklayarak.
-- Örnekleme noktaları: CSV yükle (`boylam`, `enlem`, isteğe bağlı `grup`, `ad`; `;` ya da `,` ayırıcı, ondalık virgül olur,
-  derece-dakika-saniye okunur, UTM gibi metre değerleri reddedilir, enlem/boylam yer değiştirmişse düzeltir) ya da **Nokta ekle** moduyla tıkla. Gruplara renk/şekil/boyut;
-  “n’yi noktalardan say” her ilçedeki nokta sayısını n’ye yazar.
-- **Seç / taşı** modunda ilçe etiketleri, komşu il adları, lejant, Türkiye konum eki, ölçek, kuzey oku ve noktalar sürüklenir;
-  boş yeri sürükleyince harita kayar. Çift tıklama öğeyi varsayılan yerine döndürür.
-- Yerleşim motoru: taşınmamış lejant, konum eki ve ölçek çalışma alanını en az örten köşeye konur; hiçbir köşe boş
-  değilse haritanın altındaki şeride alınır (lejant gerekirse çok sütunlu). "Haritanın içinde / altında" da seçilebilir.
-  İlçe adları çakışmaz: önce elle taşınanlar, sonra örneklenen ve büyük ilçeler yerleşir; ad ilçe içinde kaydırılır,
-  örneklenen ilçenin adı sığmazsa kılavuzla yakın boş yere taşınır, ötekiler gizlenip durum çubuğunda bildirilir.
-  Komşu il adları öğelerin ve ilçe adlarının altında kalacaksa yazılmaz.
-- Koordinat çentikleri (30°30′ D), isteğe bağlı ızgara, kaynak satırı, yazı ölçeği.
-- **Düzen:** tek harita + Türkiye konum eki ya da **büyüteç**: (a) dünya (Equal Earth, eşit alanlı) → (b) Türkiye il
-  haritası (komşu ülkeler, deniz adları) → (c) çalışma alanı; paneller arası kesikli bağlantı çizgileri otomatik, alt alta
-  ya da yan yana; panel harfleri a/b/c, A/B/C ya da yok. Dünya paneli istenmezse **Türkiye büyüteci**: (a) Türkiye →
-  (b) çalışma alanı. Deniz ve komşu ülkeler ana haritada da gösterilir (Natural Earth).
-- **Uzak iller ayrı panellerde:** seçili iller birbirinden uzaksa (ör. Burdur–Isparta ile Adana) tek çerçevenin çoğu boş
-  kalacağı için her il grubu kendi panelinde, kendi ölçeğiyle çizilir; paneller batıdan doğuya yan yana ya da kuzeyden
-  güneye alt alta dizilir, her panelin başlığında il adları ve harfi (a, b…) olur, lejant ortaktır. Büyüteç düzeninde her
-  panelin kapsamı Türkiye panelinde ayrı kutuyla gösterilir. "Tek çerçeve" ya da "Her grup ayrı panelde" de seçilebilir.
-- **Dergi ön ayarları:** Nature, Springer, Elsevier, PLOS, Wiley; sütun seçilince genişlik ve derginin en küçük puntosunu
-  sağlayan yazı ölçeği ayarlanır. Springer ve Wiley değerleri yaygın kullanımdan alındı, derginin rehberiyle karşılaştırın.
-- **Şekil dili:** Türkçe ya da İngilizce (lejant satırları, koordinat yönleri N/E, kuzey oku, deniz adları, ondalık ayırıcı,
-  Natural Earth atfı). Varsayılan metinler çevrilir, kendi yazdıklarınız kalır; yer adları Türkçe yazımıyla kalır.
-- **Kontrol listesi:** genişlik, yükseklik sınırı, en küçük/en büyük punto, gizlenen ilçe adları, tabaka renklerinin
-  renk körlüğünde (protanopi, döteranopi, tritanopi; Machado ve ark. 2009) ayırt edilebilirliği, seçili illerin dışına
-  düşen noktalar (hangi ilde olduklarıyla), kaynak satırı, ölçek, nokta konumu gizliliği. Dışa aktarırken uyarı varsa
-  bildirilir.
-- **Gömülü yazı tipi:** yazılar Arimo ile çizilir (Arial ile aynı ölçüler, açık lisans) ve normal/kalın/italik alt kümesi
-  (~40 kB) çıktıya gömülür; SVG, PNG, TIFF ve PDF Arial kurulu olmayan bilgisayarda da aynı görünür. Illustrator'da
-  düzenlenecekse “Yazı tipini göm” kapatılabilir; o zaman sistemdeki Arial kullanılır.
-- Çıktı: **SVG** (düzenlenebilir, yazılar gerçek metin), **PNG 300/500/600/1000 dpi** (dpi bilgisi gömülü; Word doğru cm’de
-  açar), **TIFF 300/500/600 dpi** (LZW sıkıştırmalı RGB; PLOS gibi TIFF isteyen dergiler için, 10 MB üstünde uyarı),
-  **PDF** (yazdırma penceresinde “PDF olarak kaydet” → vektör), **ayar .json**.
+Makale, tez ve proje formları için yayın kalitesinde Türkiye haritası hazırlayan statik site. Sunucu kodu yok; çizim,
+CSV okuma ve dışa aktarma tarayıcıda yapılır, veriniz hiçbir yere gönderilmez. Değişiklikler: [CHANGELOG.md](CHANGELOG.md).
+
+## Hızlı başlangıç
+1. **Harita** bölümünde harita türünü seçin: *Çalışma alanı* (seçili illerin ilçeleri) ya da *Türkiye, il bazında* (81 il).
+2. Çalışma alanında il ekleyin (birden çok il olabilir).
+3. **Boyama** bölümünde *örnekleme tabakasına göre* ya da *sayısal değere göre* boyamayı seçin; değerleri listeden,
+   haritaya tıklayarak (“Boya” modu) ya da **Tablo yükle (CSV)** ile girin. Excel şablonu “Şablon indir”de.
+4. Örnekleme noktalarını CSV'den yükleyin ya da “Nokta ekle” moduyla haritaya tıklayın.
+5. **Dergi, dil ve kontrol** bölümünde dergiyi ve sütunu seçin; kontrol listesindeki uyarılara bakın.
+6. SVG, PNG, TIFF ya da PDF olarak indirin. Ayarı `.json` olarak saklayıp sonra yeniden açabilirsiniz.
+
+Denemek için **Kurgusal örnek** düğmesi her iki harita türünde uydurma bir veri yükler.
+
+## Neler yapar
+
+### Harita türleri
+- **Çalışma alanı:** seçili illerin ilçeleri boyanır; komşu iller gri, adları görünen parçalarına yazılır. İl sınırlarına
+  ayrı renk verilebilir (çipteki renk kutusu ya da tek tıkla “Her ile farklı renk”, Okabe-Ito renkleri); renkler farklıysa
+  lejantta il adlarıyla ayrı satır olur. Sınır kalınlığı ince/orta/kalın/çok kalın.
+- **Türkiye, il bazında:** 81 ilin her biri bir birimdir; iller arası ince, ülke sınırı kalın; deniz adları; il adları
+  çakışmadan yazılır; noktalar Türkiye'nin her yerine eklenebilir. Konum eki ve büyüteç bu türde yoktur.
+- İki türün verisi ayrı saklanır; tür değiştirmek ötekini silmez.
+
+### Boyama
+- **Örnekleme tabakası (kategorik):** tabaka adı + renk, sıra = lejant sırası, hazır paletler; birime tabaka ve n atanır
+  (listeden, “Boya” moduyla ya da tablodan). Lejantta tabaka başına toplam n.
+- **Sayısal koroplet:** il ya da ilçe başına bir sayı (ör. seroprevalans %) sınıflara ayrılıp boyanır.
+  - Sınıflandırma: doğal kırılmalar (Fisher–Jenks), eşit sayılı dilim (quantile), eşit aralık (yuvarlak sınırlar), elle eşikler; 2–9 sınıf.
+  - Paletler: ColorBrewer sıralı ve ıraksak, viridis, siyah-beyaz baskı için gri; ters çevrilebilir.
+  - Iraksak palette **orta nokta** bir sınıf sınırı olur; altı bir uçtan, üstü öbür uçtan renk alır.
+  - Lejant aralıkları ondalık virgülle ve isteğe bağlı birimle; değersiz birimler “Veri yok” satırında.
+  - Panelde her sınıfın rengi, aralığı ve kaç birim düştüğü görünür.
+- **İl/ilçe tablosu (CSV):** “Şablon indir” birimlerin listesini Excel'e uygun (`;` ayırıcı, UTF-8 BOM) verir:
+  `il;tabaka;deger;n` ya da `il;ilce;tabaka;deger;n`. “Tablo yükle” tabaka, değer (`deger`, `oran`, `yuzde`, `prevalans`
+  başlıkları da olur) ve n'yi yazar; listede olmayan tabaka yeni tabaka olarak açılır. Kısa il adları (Afyon, Urfa,
+  Maraş, Antep, İçel) tanınır; bulunamayan adlar bildirilir.
+
+### Örnekleme noktaları
+- CSV: `boylam`, `enlem`, isteğe bağlı `grup`, `ad`; `;` ya da `,` ayırıcı, ondalık virgül olur, derece-dakika-saniye
+  okunur, UTM gibi metre değerleri reddedilir, enlem/boylam yer değiştirmişse düzeltilir.
+- Gruplara renk, şekil (daire, üçgen, kare, elmas), boyut; “n'yi noktalardan say” her birimdeki nokta sayısını n'ye yazar.
+- Seçili illerin (ya da Türkiye'nin) dışına düşen noktalar hangi ilde olduklarıyla bildirilir.
+
+### Yerleşim ve düzen
+- **Yerleşim motoru:** lejant, konum eki ve ölçek çalışma alanını en az örten köşeye konur; hiçbir köşe boş değilse
+  haritanın altındaki şeride alınır (lejant gerekirse çok sütunlu).
+- **Çakışmayan adlar:** önce elle taşınanlar, sonra örneklenen ve büyük birimler yerleşir; ad birim içinde kaydırılır,
+  örneklenen birimin adı sığmazsa kılavuz çizgisiyle yakın boş yere taşınır, ötekiler gizlenip bildirilir. Ad noktası
+  erişilemezlik kutbudur (polylabel): ince uzun ilçelerde de ortada durur.
+- **Düzenler:** tek harita + Türkiye konum eki; **büyüteç** (dünya → Türkiye → çalışma alanı, ya da Türkiye → çalışma
+  alanı), alt alta ya da yan yana, panel harfleri a/b/c, A/B/C ya da yok.
+- **Uzak iller ayrı panellerde:** seçili iller birbirinden uzaksa (ör. Burdur–Isparta ile Adana) her grup kendi
+  panelinde, kendi ölçeğiyle; panel başlığında il adları ve harfi, ortak lejant. Büyüteçte her panelin kapsamı ayrı kutu.
+- **Seç / taşı** modunda adlar, lejant, konum eki, ölçek, kuzey oku ve noktalar sürüklenir; boş yeri sürükleyince harita
+  kayar; çift tıklama öğeyi varsayılan yerine döndürür. Koordinat çentikleri, isteğe bağlı ızgara, kaynak satırı.
+
+### Dergiye hazırlık
+- **Dergi ön ayarları:** Nature, Springer, Elsevier, PLOS, Wiley; sütun seçilince genişlik ve derginin en küçük
+  puntosunu sağlayan yazı ölçeği ayarlanır (Springer ve Wiley değerleri yaygın kullanımdan alındı, rehberle karşılaştırın).
+- **Şekil dili:** Türkçe ya da İngilizce (lejant satırları, N/E yönleri, kuzey oku, deniz adları, ondalık ayırıcı,
+  atıflar). Varsayılan metinler çevrilir, kendi yazdıklarınız kalır; yer adları Türkçe yazımıyla kalır.
+- **Kontrol listesi:** genişlik, yükseklik, en küçük/en büyük punto, gizlenen adlar, sayısal sınıflar, tabaka renklerinin
+  renk körlüğünde (protanopi, döteranopi, tritanopi; Machado ve ark. 2009) ayırt edilebilirliği, dışarıda kalan
+  noktalar, kaynak satırı, ölçek, nokta konumu gizliliği. Dışa aktarırken uyarı varsa bildirilir.
+- **Gömülü yazı tipi:** yazılar Arimo ile (Arial ile aynı ölçüler, açık lisans); normal/kalın/italik alt kümesi (~40 kB)
+  çıktıya gömülür. Illustrator'da düzenlenecekse “Yazı tipini göm” kapatılabilir; o zaman sistemdeki Arial kullanılır.
+
+### Çıktı
+- **SVG** (düzenlenebilir, yazılar gerçek metin, boyut cm), **PNG** 300/500/600/1000 dpi (dpi bilgisi gömülü; Word doğru
+  cm'de açar), **TIFF** 300/500/600 dpi (LZW; PLOS gibi TIFF isteyen dergiler için, 10 MB üstünde uyarı), **PDF**
+  (yazdırma penceresinde “PDF olarak kaydet” → vektör), **ayar .json**.
 - Geri al (Ctrl+Z, 60 adım); durum tarayıcıda (localStorage) saklanır.
 
 ## Ayar dosyası
-Üst düzey alanlar `bilimsel-sekil-harita/scripts/harita.py` ayarıyla aynıdır (`il`, `tabakalar`, `ilceler{tabaka,n,konum,etiket}`,
-`noktalar`, `olcek_km`, `inset`, `komsu_etiket`, `kaynak`, `boyut` inç / `boyut_cm`). Skill’in `harita_ayar_afyon.json`
-dosyası açıldığında 7 ilçenin hepsi eşleşti. `su` (göl/sulak alan) bilerek yok sayılır. Kaydedilen dosyadaki `site`
-bloğu editörün tam durumudur (öğe konumları, gruplar vb.). Henüz eklenmeyen: `harita.py` noktaları `grup`a göre çizmiyor.
+Üst düzey alanlar `bilimsel-sekil-harita/scripts/harita.py` ayarıyla aynıdır (`il`, `tabakalar`,
+`ilceler{tabaka,n,deger,konum,etiket}`, `noktalar`, `olcek_km`, `inset`, `komsu_etiket`, `kaynak`, `boyut` inç /
+`boyut_cm`); skill'in ürettiği ayar da açılır. Türkiye haritası ayarı `kapsam: "turkiye"` ve il adıyla `iller` taşır.
+`su` (göl/sulak alan) bilerek yok sayılır. Kaydedilen dosyadaki `site` bloğu editörün tam durumudur.
 
 ## Yerelde çalıştırma
 ```
 python tools/sunucu.py 5178
 ```
-ve http://127.0.0.1:5178 (modüller `file://` ile açılmaz).
+ve http://127.0.0.1:5178 (modüller `file://` ile açılmaz). Yerel sunucu önbelleği kapatır.
 
-## Vercel’e yayınlama
-Yerelde `tools/sunucu.py` önbelleği kapatır (değişen JS hemen yüklenir). Derleme adımı yok, kök klasör olduğu gibi yayınlanır (`.vercelignore`: `ham/`, `tools/`).
-- Komut satırı: `npx vercel` (ilk sefer giriş ister) → önizleme; `npx vercel --prod` → yayın.
-- Ya da depoyu GitHub’a koyup Vercel’de “Import Project”, Framework: **Other**, Build Command boş, Output: kök.
-`vercel.json` sınır verisini bir hafta önbelleğe alır.
-
-**Sürüm damgası:** GitHub Pages her dosyayı 10 dakika önbellekte tutar; yayından hemen sonra açılan sayfa yeni
-`index.html`'i eski JS modülleriyle birleştirip yeni seçenekleri çalıştırmayabilir. Commit'ten önce
-`python -I tools/surum_damgasi.py` çalıştırın: tüm JS/CSS adreslerine içerikten hesaplanan ortak `?v=…` damgası yazılır,
-içerik değişince tarayıcı dosyaları yeniden ister.
+## Yayınlama
+Derleme adımı yok; kök klasör olduğu gibi yayınlanır.
+- **GitHub Pages** (şu an kullanılan): `main` dalının kökü, https://sezerakbaba.github.io/sekil-studyo/.
+- **Vercel** (isteğe bağlı): `npx vercel --prod` ya da Vercel'de “Import Project”, Framework **Other**, Build Command boş.
+  `vercel.json` sınır verisini bir hafta önbelleğe alır; `.vercelignore` `ham/` ve `tools/`u dışarıda bırakır.
+- **Sürüm damgası:** GitHub Pages her dosyayı 10 dakika önbellekte tutar; yayından hemen sonra açılan sayfa yeni
+  `index.html`'i eski modüllerle birleştirebilir. Commit'ten önce `python -I tools/surum_damgasi.py` çalıştırın: tüm
+  JS/CSS adreslerine içerikten hesaplanan ortak `?v=…` damgası yazılır.
 
 ## Sınır verisini yeniden üretme
 HDX'ten `tur_admin_boundaries.geojson.zip` dosyasını indirip `ham/codab2025/` içine açın
@@ -91,28 +108,37 @@ HDX'ten `tur_admin_boundaries.geojson.zip` dosyasını indirip `ham/codab2025/` 
 ```
 python -I tools/hazirla_veri.py ham/codab2025 veri
 ```
-Neden COD-AB: OSM/geoBoundaries ilçe sınırları COD-AB'den medyan 0,37 km, %5 noktada 3 km'den fazla sapıyor (ayrıntı `GELISTIRME-PLANI.md` 5b). İlçeler `shapely.coverage_simplify` ile tek örtü olarak sadeleştirilir (komşu ilçelerin ortak kenarı aynı kalır, ~110 m tolerans);
-il sınırı ilçelerin birleşimidir. `veri/iller.json` ≈1,4 MB (81 il + kaba sınırlar), `veri/il/*.json` il başına 15–110 kB;
-Vercel gzip ile gönderir. Kaynak: COD-AB Türkiye (Harita Genel Komutanlığı, OCHA/HDX `cod-ab-tur`, CC BY-IGO) — kaynak satırı varsayılan olarak şekilde. İlçe adlarının doğru Türkçe yazımı `tools/ilce_adlari.csv`'de (p-kod → ad).
+İlçeler `shapely.coverage_simplify` ile tek örtü olarak sadeleştirilir (komşu ilçelerin ortak kenarı aynı kalır, ~110 m
+tolerans); il sınırı ilçelerin birleşimidir; ad noktaları erişilemezlik kutbudur. `veri/iller.json` ≈1,1 MB, `veri/il/*.json`
+il başına 15–110 kB. Neden COD-AB: OSM/geoBoundaries ilçe sınırları COD-AB'den medyan 0,37 km, %5 noktada 3 km'den fazla
+sapıyor (`GELISTIRME-PLANI.md` 5b). İlçe adlarının doğru Türkçe yazımı `tools/ilce_adlari.csv`'de (p-kod → ad).
+
+Yazı tipi alt kümesi: Google Fonts deposundan `ofl/arimo` dosyaları `ham/arimo/` içine indirilip
+`python -I tools/hazirla_font.py ham/arimo js/fontlar.js`.
 
 ## Dosyalar
 | Yol | |
 |---|---|
 | `index.html`, `css/stil.css` | arayüz |
-| `js/ciz.js` | haritayı SVG metni olarak çizer (ekran ve dışa aktarma aynı fonksiyon) |
-| `js/geo.js` | izdüşüm (enlem ortası kosinüslü eşdikdörtgen, harita.py ile aynı), yol, nokta-çokgen, kırpma |
-| `js/durum.js` | varsayılanlar, ayar dosyası okuma/yazma |
-| `js/uygulama.js` | panel, fare modları, sürükleme, geri al, kurgusal örnek |
-| `js/disa.js`, `js/csv.js` | SVG/PNG(pHYs)/PDF/JSON; CSV okuyucu |
-| `tools/hazirla_veri.py`, `tools/ilce_adlari.csv` | COD-AB → site verisi; gözden geçirilmiş ilçe adları |
+| `js/uygulama.js` | panel, fare modları, sürükleme, geri al, tablo/CSV, kurgusal örnekler |
+| `js/ciz.js` | haritayı SVG metni olarak çizer (ekran ve dışa aktarma aynı fonksiyon); yerleşim motoru, lejant |
+| `js/durum.js` | varsayılanlar, doğrulama, şekil dili, ayar dosyası okuma/yazma |
+| `js/veri.js` | sınır verisini yükleme, ad eşleştirme, harita türüne göre birimler |
+| `js/sinif.js` | sayısal sınıflandırma ve paletler |
+| `js/kontrol.js` | dergi ön ayarları, kontrol listesi, renk körlüğü denetimi |
+| `js/geo.js` | izdüşüm (enlem ortası kosinüslü eşdikdörtgen), yol, nokta-çokgen, kırpma |
+| `js/disa.js`, `js/tiff.js`, `js/csv.js` | SVG/PNG(pHYs)/TIFF(LZW)/PDF/JSON; CSV okuma ve yazma |
+| `js/fontlar.js`, `fonts/OFL-Arimo.txt` | gömülü Arimo alt kümesi ve lisansı |
+| `tools/` | veri, yazı tipi ve sürüm damgası araçları; yerel sunucu |
 
 ## Sıradakiler (öneri)
-1. Ortak `tema.json` (renk çiftleri, yazı boyutları) → site ve iki skill aynı stili okusun.
-2. `harita.py`’ye `nokta_gruplari` ve `boyut_cm` desteği → siteden kaydedilen ayar skill’de birebir yeniden üretilsin.
-3. Haritaya ikon (NIH BioArt inek/buzağı, Bioicons) yerleştirme; grafik özet ve yöntem şeması sayfaları (`svg_cizim` öğeleri JS’ye).
+1. Orantılı semboller (n ile büyüyen daire, büyüklük lejantı) ve oran halkası (pozitif oranı).
+2. Aynı il için etken ya da yıla göre yan yana haritalar (küçük çoklu harita).
+3. “Veri yok” için tarama deseni (siyah-beyaz baskı), histogramlı lejant.
+4. Ortak `tema.json` → site ve skill'ler aynı stili okusun; `harita.py`'ye `nokta_gruplari`, `boyut_cm`, `deger` desteği.
 
 ## Lisans
 Yazılım: MIT (`LICENSE`). Sınır verisi (`veri/`): CC BY-IGO 3.0, Harita Genel Komutanlığı / OCHA — ayrıntı `veri/LISANS.md`.
-Yazı tipi: Arimo (Steve Matteson), SIL Open Font License 1.1 — `fonts/OFL-Arimo.txt`; alt kümesi `js/fontlar.js`
-(`tools/hazirla_font.py` ile Google Fonts deposundaki `ofl/arimo` dosyalarından üretilir).
+Dünya ve komşu ülkeler: Natural Earth (kamu malı). Renk paletleri: ColorBrewer (Cynthia Brewer, Apache 2.0) ve viridis.
+Yazı tipi: Arimo (Steve Matteson), SIL Open Font License 1.1 — `fonts/OFL-Arimo.txt`.
 Geliştirme planı ve dergi uyumu araştırması: `GELISTIRME-PLANI.md`.

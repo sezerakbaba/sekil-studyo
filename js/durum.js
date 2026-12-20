@@ -1,8 +1,8 @@
 // Harita durumu: varsayılanlar, ayar dosyası (harita.py harita_ayar.json ile uyumlu) okuma/yazma.
-import { SAYISAL_PALETLER } from './sinif.js?v=1016bbec18';
-import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=1016bbec18';
+import { SAYISAL_PALETLER } from './sinif.js?v=983a5d6d0f';
+import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=983a5d6d0f';
 
-export const SURUM = '0.1.0';
+export const SURUM = '0.2.0';
 
 export const PALETLER = {
   'Risk (kırmızı→mavi)': ['#b2182b', '#ef8a62', '#fddbc7', '#92c5de', '#4393c3'],
@@ -70,6 +70,7 @@ export function tamamla(d) {
   if (typeof out.kaynak === 'string' && out.kaynak.includes(ESKI_KAYNAK)) out.kaynak = out.kaynak.replace(ESKI_KAYNAK, v.kaynak);
   // v0.1'in gri zemini (deniz ayrımı yoktu) yeni deniz rengine geçer
   if (out.renk.arka === '#f4f4f2') out.renk.arka = v.renk.arka;
+  out.surum = SURUM;   // kayıt hangi sürümde açıldıysa o sürüme yükseltilmiş sayılır
   return temizle(out, v);
 }
 

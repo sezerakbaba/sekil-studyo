@@ -22,6 +22,7 @@ export function varsayilan() {
     boyut: { gen: 16.5, yuk: 14, oto: true },
     duzen: 'tek',            // tek | buyutec_dikey | buyutec_yatay | buyutec_tr_dikey | buyutec_tr_yatay
     panel_harfi: 'kucuk',    // kucuk (a,b,c) | buyuk (A,B,C) | yok
+    alanlar: { mod: 'oto', dizilim: 'oto', baslik: true },   // uzak iller: oto | tek | ayri; dizilim: oto | yan | alt
     gorunum: { pay: 0.06, ofset: [0, 0] },
     tabakalar: [
       { ad: 'Yüksek risk', renk: '#b2182b' },
@@ -56,7 +57,7 @@ export function tamamla(d) {
   d = d && typeof d === 'object' ? d : {};
   const v = varsayilan();
   const out = { ...v, ...d };
-  for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk']) out[k] = { ...v[k], ...(d[k] && typeof d[k] === 'object' ? d[k] : {}) };
+  for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk', 'alanlar']) out[k] = { ...v[k], ...(d[k] && typeof d[k] === 'object' ? d[k] : {}) };
   // v0.1 varsayılan kaynak satırı (OSM sınırları) yeni veriye göre güncellenir; kullanıcının kendi metni korunur
   if (typeof out.kaynak === 'string' && out.kaynak.includes(ESKI_KAYNAK)) out.kaynak = out.kaynak.replace(ESKI_KAYNAK, v.kaynak);
   // v0.1'in gri zemini (deniz ayrımı yoktu) yeni deniz rengine geçer
@@ -79,6 +80,7 @@ function temizle(d, v) {
   d.dil = secenek(d.dil, ['tr', 'en'], 'tr');
   d.dergi = d.dergi && typeof d.dergi === 'object' && typeof d.dergi.id === 'string' ? { id: d.dergi.id, gen: sayi(d.dergi.gen, 6, 30, null) } : null;
   d.duzen = secenek(d.duzen, ['tek', 'buyutec_dikey', 'buyutec_yatay', 'buyutec_tr_dikey', 'buyutec_tr_yatay'], v.duzen);
+  d.alanlar = { mod: secenek(d.alanlar.mod, ['oto', 'tek', 'ayri'], 'oto'), dizilim: secenek(d.alanlar.dizilim, ['oto', 'yan', 'alt'], 'oto'), baslik: d.alanlar.baslik !== false };
   d.panel_harfi = secenek(d.panel_harfi, ['kucuk', 'buyuk', 'yok'], v.panel_harfi);
   d.gorunum = { pay: sayi(d.gorunum.pay, 0, 0.6, v.gorunum.pay), ofset: nokta2(d.gorunum.ofset) || [0, 0] };
   d.yazi = sayi(d.yazi, 0.8, 1.5, v.yazi);

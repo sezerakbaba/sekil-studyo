@@ -26,6 +26,10 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
   haritası (komşu ülkeler, deniz adları) → (c) çalışma alanı; paneller arası kesikli bağlantı çizgileri otomatik, alt alta
   ya da yan yana; panel harfleri a/b/c, A/B/C ya da yok. Dünya paneli istenmezse **Türkiye büyüteci**: (a) Türkiye →
   (b) çalışma alanı. Deniz ve komşu ülkeler ana haritada da gösterilir (Natural Earth).
+- **Uzak iller ayrı panellerde:** seçili iller birbirinden uzaksa (ör. Burdur–Isparta ile Adana) tek çerçevenin çoğu boş
+  kalacağı için her il grubu kendi panelinde, kendi ölçeğiyle çizilir; paneller batıdan doğuya yan yana ya da kuzeyden
+  güneye alt alta dizilir, her panelin başlığında il adları ve harfi (a, b…) olur, lejant ortaktır. Büyüteç düzeninde her
+  panelin kapsamı Türkiye panelinde ayrı kutuyla gösterilir. "Tek çerçeve" ya da "Her grup ayrı panelde" de seçilebilir.
 - **Dergi ön ayarları:** Nature, Springer, Elsevier, PLOS, Wiley; sütun seçilince genişlik ve derginin en küçük puntosunu
   sağlayan yazı ölçeği ayarlanır. Springer ve Wiley değerleri yaygın kullanımdan alındı, derginin rehberiyle karşılaştırın.
 - **Şekil dili:** Türkçe ya da İngilizce (lejant satırları, koordinat yönleri N/E, kuzey oku, deniz adları, ondalık ayırıcı,

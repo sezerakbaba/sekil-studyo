@@ -166,7 +166,7 @@ Mapbox `polylabel` kullanılabilir; ISC lisanslı olduğu için MIT ile uyumlu.
 | **cols4all** (Tennekes'in palet aracı): paletleri renk körlüğü dostluğuna göre puanlar | Renk denetimi: tabaka renklerini döteranopi/protanopi/tritanopi için puanla, uyar | v0.3 |
 | Genel **scale** katsayısı: tüm yazı, çizgi ve sembolleri birlikte ölçekler. `tmap_save` genişlik/yükseklik/dpi alır, tek ölçü verilirse diğerini oranla hesaplar | Bizde `yazi` yalnız yazıyı ölçekliyor; çizgi ve sembolleri de kapsasın. Dergi ön ayarı bu katsayıyı ayarlasın | v0.2 |
 | Bileşenler: pusula, ölçek çubuğu, künye (credits), konum eki (inset), logo, koordinat ızgarası; yerleşim çerçevenin **içinde ya da dışında** | Lejant ve kaynak satırı çerçeve dışına alınabilsin (dergilerde sık istenen düzen) | v0.2–v0.3 — **uygulandı:** otomatik / içinde / altında; alttaki şeritte çok sütunlu lejant, konum eki, ölçek |
-| **Facet / küçük çoklu haritalar** (ör. her etken ya da yıl için aynı harita) | Çok panelli harita: aynı il, farklı etken/yıl; ortak lejant, a/b etiketleri | v1.0 |
+| **Facet / küçük çoklu haritalar** (ör. her etken ya da yıl için aynı harita) | Çok panelli harita: aynı il, farklı etken/yıl; ortak lejant, a/b etiketleri | v1.0 — **altyapı hazır:** uzak il grupları ayrı panellerde (panel başlığı, harf, ortak lejant, panel başına ölçek); aynı il için etken/yıl panelleri kaldı |
 | Stil kataloğu (`tmap_style`) | Dergi ön ayarları "stil" olarak tutulsun (renk, punto, çizgi) | v0.2 |
 | Etkileşimli mod (Leaflet) | Ek dosya olarak etkileşimli HTML harita (isteğe bağlı, ileride) | v1.0+ |
 | Belgeler: temel/ileri konu sayfaları, iki sayfalık kopya kâğıdı, "versus" sayfaları, CI + test kapsamı rozetleri | JOSS için İngilizce README + kullanım kılavuzu + testler + GitHub Actions | v1.0 |

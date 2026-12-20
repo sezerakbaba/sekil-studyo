@@ -35,7 +35,7 @@ export function yaziAraligi(d) {
   if (d.ogeler.koordinat) kucuk.push(6);
   if (d.ogeler.nokta_etiketi && d.noktalar.some((p) => p.ad)) kucuk.push(5.8);
   if (d.duzen !== 'tek' && d.ogeler.deniz_adlari) kucuk.push(5.8);
-  const buyuk = [6.6, d.lejant.acik && d.lejant.baslik ? 6.6 * 1.04 : 0];   // kuzey oku harfi ve panel harfleri sembol sayılır
+  const buyuk = [6.6, d.lejant.acik && d.lejant.baslik ? 6.6 * 1.04 : 0, d.iller.length > 1 && d.alanlar?.mod !== 'tek' && d.alanlar?.baslik !== false ? 7 : 0];   // panel başlığı   // kuzey oku harfi ve panel harfleri sembol sayılır
   return { min: Math.min(...kucuk) * fs, max: Math.max(...buyuk) * fs };
 }
 

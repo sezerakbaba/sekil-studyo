@@ -50,6 +50,11 @@
             <option value="buyutec_tr_dikey">Büyüteç: Türkiye → alan (alt alta)</option>
             <option value="buyutec_tr_yatay">Büyüteç: Türkiye → alan (yan yana)</option>
           </select></label>
+        <label class="satir"><span>Uzak iller</span>
+          <select data-yol="alanlar.mod"><option value="oto">Otomatik (uzaksa ayrı paneller)</option><option value="tek">Tek çerçeve</option><option value="ayri">Her grup ayrı panelde</option></select></label>
+        <label class="satir"><span>Panel dizilimi</span>
+          <select data-yol="alanlar.dizilim"><option value="oto">Otomatik</option><option value="yan">Yan yana</option><option value="alt">Alt alta</option></select></label>
+        <label class="onay"><input type="checkbox" data-yol="alanlar.baslik"> Panel başlığı (il adları)</label>
         <label class="satir"><span>Panel harfleri</span>
           <select data-yol="panel_harfi"><option value="kucuk">a, b, c</option><option value="buyuk">A, B, C</option><option value="yok">Yok</option></select></label>
         <label class="satir"><span>Kenar payı</span><input type="range" id="pay" min="0" max="0.6" step="0.01"></label>

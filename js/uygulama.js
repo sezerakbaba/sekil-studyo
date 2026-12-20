@@ -303,7 +303,9 @@ function transformOku(el) {
 }
 let surukle = null;
 let panKare = 0;
-const cerceveIcinde = (p) => { const F = son?.L?.cerceve; return !!F && p[0] >= F.x && p[0] <= F.x + F.w && p[1] >= F.y && p[1] <= F.y + F.h; };
+// imlecin altındaki harita paneli (uzak iller ayrı panellerdeyse birden çok olabilir)
+const alanBul = (p) => (son?.alanlar || []).find(({ F }) => p[0] >= F.x && p[0] <= F.x + F.w && p[1] >= F.y && p[1] <= F.y + F.h) || null;
+const cerceveIcinde = (p) => !!alanBul(p);
 
 kagit.addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0 || !son?.f) return;
@@ -319,7 +321,8 @@ kagit.addEventListener('pointermove', (ev) => {
   const dxC = ev.clientX - surukle.c0[0], dyC = ev.clientY - surukle.c0[1];
   if (!surukle.hareket && Math.hypot(dxC, dyC) < 4) return;
   // yalnız seç modunda öğe taşıma ya da çalışma alanını kaydırma bir değişikliktir; öteki sürüklemeler geçmişe yazılmaz
-  const etkin = U.mod === 'sec' && (surukle.el || surukle.icinde);
+  // kaydırma yalnız tek panelde (çok panelde her panel kendi illerine oturur)
+  const etkin = U.mod === 'sec' && (surukle.el || (surukle.icinde && son.alanlar.length === 1));
   if (!surukle.hareket) { surukle.hareket = true; if (etkin) gecmiseYaz(true); }
   const p = svgNokta(ev);
   const dx = p[0] - surukle.p0[0], dy = p[1] - surukle.p0[1];
@@ -340,7 +343,7 @@ kagit.addEventListener('pointerup', (ev) => {
   surukle = null;
   if (!s) return;
   if (!s.hareket) return tikla(ev, s);
-  if (U.mod !== 'sec' || (!s.el && !s.icinde)) return;
+  if (U.mod !== 'sec' || (!s.el && !(s.icinde && son.alanlar.length === 1))) return;
   if (s.el) birak(s); else { kaydet(); cizHarita(); }
 });
 kagit.addEventListener('pointercancel', () => { surukle = null; cizHarita(); });
@@ -348,7 +351,7 @@ kagit.addEventListener('pointercancel', () => { surukle = null; cizHarita(); });
 function birak(s) {
   const [tip, ...ad] = s.el.dataset.surukle.split(':');
   const anahtar = ad.join(':');
-  const f = son.f, F = son.L.cerceve;
+  const f = (alanBul(s.p0) || son.alanlar[0]).f, F = son.L.cerceve;
   const [x, y] = [s.t0[0] + s.d[0], s.t0[1] + s.d[1]];
   const ll = (px, py) => f.ters(px, py).map((v) => +v.toFixed(4));
   D = { ...D };
@@ -365,7 +368,7 @@ function birak(s) {
 }
 
 function tikla(ev, s) {
-  const f = son.f;
+  const f = (alanBul(s.p0) || son.alanlar[0]).f;
   if (U.mod === 'sec') {
     U.secili = s.ilce ? s.ilce.dataset.ilce : null;
     if (s.el?.dataset.surukle.startsWith('etiket:')) U.secili = s.el.dataset.surukle.slice(7);

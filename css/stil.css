@@ -1,3 +1,5 @@
+[hidden] { display: none !important; }   /* .satir gibi display verilen öğelerde de gizlensin */
+
 :root {
   --zemin: #eceae4;
   --panel: #fbfaf7;

@@ -1,11 +1,25 @@
 // Haritayı SVG metni olarak çizer. Aynı fonksiyon ekranda (ui=true: tıklanır/sürüklenir öğeler) ve
 // dışa aktarmada (ui=false: temiz SVG) kullanılır.
 import { VERI, seciliIlceler } from './veri.js';
+import { ARIMO } from './fontlar.js';
 import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js';
 
 export const PT = 4 / 3;          // 1 pt = 4/3 px (96 dpi)
 export const CM = 96 / 2.54;      // 1 cm kaç px
-const FONT = 'Arial, Helvetica, sans-serif';
+// Yazı tipi: Arimo (Arial ile aynı ölçülerde, OFL). Gömülünce şekil her bilgisayarda/her çıktıda aynı görünür;
+// gömülmezse sistemdeki Arial kullanılır (Illustrator/Word'de yazı tipi uyarısı çıkmasın isteyenler için).
+const FONT_GOMULU = 'Arimo, Arial, Helvetica, sans-serif';
+const FONT_SISTEM = 'Arial, Helvetica, sans-serif';
+const fontUrl = (y) => `url(data:font/woff2;base64,${y.veri}) format('woff2')`;
+const FONT_CSS = ARIMO.map((y) => `@font-face{font-family:Arimo;font-weight:${y.agirlik};font-style:${y.stil};src:${fontUrl(y)}}`).join('');
+// sayfaya da yükle: ekrandaki önizleme ve metin ölçümü dışa aktarılanla aynı yazı tipini kullansın
+if (typeof document !== 'undefined' && typeof FontFace !== 'undefined') {
+  for (const y of ARIMO) {
+    const ff = new FontFace('Arimo', fontUrl(y), { weight: String(y.agirlik), style: y.stil });
+    document.fonts.add(ff);
+    ff.load().catch(() => {});
+  }
+}
 const TR_KUTU = [25.6, 35.75, 44.9, 42.15];
 const TR_PANEL = [25.4, 35.55, 45.1, 42.35];   // büyüteç düzeninde Türkiye panelinin kapsamı
 const RAD = Math.PI / 180;
@@ -38,7 +52,7 @@ export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 let _olcCtx = null;
 export function genislik(s, boyPx, kalin = false) {
   if (!_olcCtx) _olcCtx = document.createElement('canvas').getContext('2d');
-  _olcCtx.font = `${kalin ? 'bold ' : ''}${boyPx}px Arial, Helvetica, sans-serif`;
+  _olcCtx.font = `${kalin ? 'bold ' : ''}${boyPx}px ${FONT_GOMULU}`;   // Arimo ile Arial'in ölçüleri aynı
   return _olcCtx.measureText(String(s)).width;
 }
 
@@ -538,7 +552,7 @@ export function ciz(d, ui = null) {
     const o = [`<rect x="0" y="0" width="${r(W)}" height="${r(H)}" fill="#ffffff"/>`];
     o.push(`<rect x="${r(F.x)}" y="${r(F.y)}" width="${r(F.w)}" height="${r(F.h)}" fill="${d.renk.arka}" stroke="#999" stroke-dasharray="4 3"/>`);
     o.push(metin(W / 2, H / 2, 'Soldan bir il seçin', { boy: 10, renk: '#777' }));
-    return { svg: sar(o, W, H), W, H, f: null, alanlar: [], L, rapor: { gizli: [], tasinan: [], bant: [] } };
+    return { svg: sar(o, W, H, d, ui), W, H, f: null, alanlar: [], L, rapor: { gizli: [], tasinan: [], bant: [] } };
   }
 
   const ilceler = seciliIlceler(d.iller);
@@ -610,7 +624,7 @@ export function ciz(d, ui = null) {
   const kaynak = kaynakSatirlari(kaynakMetni(d, !!L.paneller || yabanci), W - L.kaynakX - 4, fs);
   kaynak.forEach((s, i) => o.push(metin(L.kaynakX, L.kaynakY - (kaynak.length - 1 - i) * KAYNAK_SATIR_H * fs, s, { boy: 5.8 * fs, renk: '#555', hiza: 'start' })));
 
-  return { svg: sar(o, W, H), W, H, f: alanlar[0].f, alanlar: alanlar.map((A) => ({ f: A.f, F: A.F, iller: A.iller })), L, rapor };
+  return { svg: sar(o, W, H, d, ui), W, H, f: alanlar[0].f, alanlar: alanlar.map((A) => ({ f: A.f, F: A.F, iller: A.iller })), L, rapor };
 }
 
 const KAYNAK_SATIR_H = 5.8 * PT * 1.25;
@@ -717,9 +731,9 @@ function buyutecPanelleri(d, L, alanlar, fs) {
   return o.join('');
 }
 
-function sar(o, W, H) {
+function sar(o, W, H, d, ui) {
   // cm birimi: Illustrator birimsiz değeri 72 dpi sayıp şekli büyük açar; Inkscape/Word cm'yi doğru okur
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${(W / CM).toFixed(3)}cm" height="${(H / CM).toFixed(3)}cm" viewBox="0 0 ${r(W)} ${r(H)}" font-family="${FONT}">${o.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${(W / CM).toFixed(3)}cm" height="${(H / CM).toFixed(3)}cm" viewBox="0 0 ${r(W)} ${r(H)}" font-family="${d.yazi_gom ? FONT_GOMULU : FONT_SISTEM}">${d.yazi_gom && !ui ? `<style>${FONT_CSS}</style>` : ''}${o.join('')}</svg>`;
 }
 
 // ---------- lejant ----------

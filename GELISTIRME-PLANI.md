@@ -66,7 +66,7 @@ basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri derg
 |---|---|---|
 | Gerçek ölçüde çizim (cm, pt) | ✔ | dergi genişlik ön ayarı yok |
 | Yazı boyutu | Nature'a uygun (5,8–6,6 pt) | **PLOS'un 8 pt alt sınırının altında**; dergiye göre ölçek gerekli |
-| Yazı tipi | Arial'e dayanıyor | Arial kurulu olmayan sistemde (Linux) değişir; gömülü yazı tipi yok |
+| Yazı tipi | Arimo gömülü (Arial ölçüleri, OFL) | *(giderildi)* Arial kurulu olmayan sistemde de aynı görünür |
 | Vektör PDF | ✔ tarayıcı yazdırma (yazılar metin, font gömülü) | tek tıkla değil; yazdırma penceresi gerekiyor |
 | TIFF | ✘ | PLOS ve Elsevier için **zorunlu** (LZW) |
 | Çözünürlük | 300/600 dpi PNG, pHYs ✔ | 500 ve 1000 dpi seçenekleri (Elsevier) yok |
@@ -92,7 +92,7 @@ basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri derg
    "30°30′E", "Provincial/District boundary" kullanılır. İl ve ilçe adları Türkçe karakterleriyle kalır (dergiler yer
    adlarında bunu kabul ediyor).
 3. **TIFF (LZW) dışa aktarma:** *(uygulandı: `js/tiff.js`, Predictor 2, Pillow ile piksel piksel doğrulandı)* JS'de yazılacak bir kodlayıcıyla; 300/500/600/1000 dpi. PLOS'un 10 MB sınırını aşarsa uyarı verir.
-4. **Gömülü yazı tipi:** Arimo (Arial ile aynı metrikler, Apache 2.0) SVG'ye alt küme olarak gömülür. PNG/TIFF her
+4. **Gömülü yazı tipi:** *(uygulandı)* Arimo (Arial ile aynı metrikler; Google Fonts'ta artık SIL OFL 1.1) SVG'ye alt küme olarak gömülür. PNG/TIFF her
    bilgisayarda aynı çıkar; PDF'te font gömülü kalır.
 5. **Dergiye uygunluk ön kontrolü:** *(ilk sürüm uygulandı: ölçü, punto, gizlenen ad, il dışı nokta, kaynak, ölçek, gizlilik notu; çizgi kalınlığı, dosya boyutu ve renk körlüğü denetimi kaldı)* Dışa aktarmadan önce bir rapor: en küçük punto (gerçek ölçüde), en ince çizgi
    (≥0,25 pt), genişlik ve yükseklik sınırı, dosya boyutu, renk körlüğünde ayırt edilemeyen tabakalar, kaynak satırı ve

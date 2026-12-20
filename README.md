@@ -40,6 +40,9 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
   renk körlüğünde (protanopi, döteranopi, tritanopi; Machado ve ark. 2009) ayırt edilebilirliği, seçili illerin dışına
   düşen noktalar (hangi ilde olduklarıyla), kaynak satırı, ölçek, nokta konumu gizliliği. Dışa aktarırken uyarı varsa
   bildirilir.
+- **Gömülü yazı tipi:** yazılar Arimo ile çizilir (Arial ile aynı ölçüler, açık lisans) ve normal/kalın/italik alt kümesi
+  (~40 kB) çıktıya gömülür; SVG, PNG, TIFF ve PDF Arial kurulu olmayan bilgisayarda da aynı görünür. Illustrator'da
+  düzenlenecekse “Yazı tipini göm” kapatılabilir; o zaman sistemdeki Arial kullanılır.
 - Çıktı: **SVG** (düzenlenebilir, yazılar gerçek metin), **PNG 300/500/600/1000 dpi** (dpi bilgisi gömülü; Word doğru cm’de
   açar), **TIFF 300/500/600 dpi** (LZW sıkıştırmalı RGB; PLOS gibi TIFF isteyen dergiler için, 10 MB üstünde uyarı),
   **PDF** (yazdırma penceresinde “PDF olarak kaydet” → vektör), **ayar .json**.
@@ -91,4 +94,6 @@ Vercel gzip ile gönderir. Kaynak: COD-AB Türkiye (Harita Genel Komutanlığı,
 
 ## Lisans
 Yazılım: MIT (`LICENSE`). Sınır verisi (`veri/`): CC BY-IGO 3.0, Harita Genel Komutanlığı / OCHA — ayrıntı `veri/LISANS.md`.
+Yazı tipi: Arimo (Steve Matteson), SIL Open Font License 1.1 — `fonts/OFL-Arimo.txt`; alt kümesi `js/fontlar.js`
+(`tools/hazirla_font.py` ile Google Fonts deposundaki `ofl/arimo` dosyalarından üretilir).
 Geliştirme planı ve dergi uyumu araştırması: `GELISTIRME-PLANI.md`.

@@ -49,6 +49,7 @@ export function varsayilan() {
     renk: { arka: '#dfe8ef', komsu: '#e9e9e6', bos: '#ffffff', yabanci: '#d9d8d2', il_sinir: '#222222', ilce_sinir: '#8a8a8a' },
     il_sinir_renk: {},        // il koduna göre sınır rengi (yoksa renk.il_sinir)
     il_sinir_w: 1.2,          // il sınırı kalınlığı (px, 96 dpi; 1,2 px ≈ 0,9 pt)
+    yazi_gom: true,           // Arimo yazı tipini çıktıya göm (her bilgisayarda aynı görünüm; OFL)
     kaynak: 'İl/ilçe sınırları: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO).',
   };
 }
@@ -88,6 +89,7 @@ function temizle(d, v) {
   d.gorunum = { pay: sayi(d.gorunum.pay, 0, 0.6, v.gorunum.pay), ofset: nokta2(d.gorunum.ofset) || [0, 0] };
   d.yazi = sayi(d.yazi, 0.8, 1.5, v.yazi);
   d.il_sinir_w = sayi(d.il_sinir_w, 0.4, 4, v.il_sinir_w);
+  d.yazi_gom = d.yazi_gom !== false;
   d.inset_gen = sayi(d.inset_gen, 0.15, 0.45, v.inset_gen);
   for (const k of Object.keys(v.renk)) if (!renkMi(d.renk[k])) d.renk[k] = v.renk[k];
   for (const k of Object.keys(d.renk)) if (!(k in v.renk)) delete d.renk[k];

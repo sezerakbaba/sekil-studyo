@@ -1,6 +1,7 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
 import { VERI, illeriYukle, ilceleriYukle, ilBul, seciliIlceler } from './veri.js';
-import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI } from './durum.js';
+import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula } from './durum.js';
+import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js';
 import { ciz, CM, ilSinirRengi } from './ciz.js';
 import { cokgenIcinde } from './geo.js';
 import { svgIndir, pngIndir, pdfYazdir, jsonIndir } from './disa.js';
@@ -78,6 +79,8 @@ function cizHarita() {
   if (document.activeElement !== yuk) yuk.value = D.boyut.yuk;
   yuk.disabled = D.boyut.oto;
   olcekle();
+  clearTimeout(cizHarita.t);
+  cizHarita.t = setTimeout(kontrolKur, 250);
   $('#olcu').textContent = `${String(D.boyut.gen).replace('.', ',')} × ${String(D.boyut.yuk).replace('.', ',')} cm`;
 }
 function olcekle() {
@@ -96,6 +99,31 @@ function olcekle() {
 }
 new ResizeObserver(olcekle).observe($('#sahne'));
 
+// ---------- dergi, dil ve kontrol ----------
+function kontrolKur() {
+  const liste = son ? onKontrol(D, son) : [];
+  $('#kontrol').replaceChildren(...liste.map((k) => h('li', { class: k.tur }, k.metin)));
+  return liste;
+}
+function dergiPaneliKur() {
+  const dg = D.dergi && DERGILER[D.dergi.id];
+  $('#dergi').value = dg ? D.dergi.id : '';
+  const satir = $('#dergi-sutun-satir');
+  satir.hidden = !dg;
+  if (dg) {
+    const sec = $('#dergi-sutun');
+    sec.replaceChildren(...dg.genislik.map(([g, ad]) => h('option', { value: g }, `${ad} · ${String(g).replace('.', ',')} cm`)));
+    const es = dg.genislik.find(([g]) => Math.abs(g - D.boyut.gen) < 0.05);
+    if (es) sec.value = es[0];
+    else sec.prepend(h('option', { value: '', selected: true }, `Özel · ${String(D.boyut.gen).replace('.', ',')} cm`));
+  }
+  $('#dil').value = D.dil;
+}
+for (const [id, dg] of Object.entries(DERGILER)) $('#dergi').append(h('option', { value: id }, dg.ad + (dg.dogrulandi ? '' : ' — doğrulanmadı')));
+$('#dergi').addEventListener('change', (e) => degistir((d) => dergiUygula(d, e.target.value || null), { panel: true, gecmisZorla: true }));
+$('#dergi-sutun').addEventListener('change', (e) => { if (e.target.value) degistir((d) => dergiUygula(d, d.dergi.id, Number(e.target.value)), { panel: true, gecmisZorla: true }); });
+$('#dil').addEventListener('change', (e) => degistir((d) => dilUygula(d, e.target.value), { panel: true, gecmisZorla: true }));
+
 // ---------- panel ----------
 function panelleriKur() {
   // iller
@@ -113,6 +141,7 @@ function panelleriKur() {
   const ortak = new Set(D.iller.map((k) => ilSinirRengi(D, k).toLowerCase()));
   $('#il-sinir-hepsi').value = ortak.size === 1 ? [...ortak][0] : D.renk.il_sinir;
   $('#gen').value = D.boyut.gen;
+  dergiPaneliKur();
   $('#oto').checked = D.boyut.oto;
   $('#pay').value = D.gorunum.pay;
 
@@ -393,21 +422,27 @@ function disaHazir() {
   if (!D.iller.length) { bildir('Önce bir il seçin.', 'hata'); return null; }
   return ciz(D, null);
 }
-$('#svg-indir').addEventListener('click', () => { const c = disaHazir(); if (c) svgIndir(c.svg, dosyaAdi()); });
+// dışa aktarma sonrası: kontrol uyarısı varsa kısaca söyle
+function kontrolUyar(mesaj) {
+  const uy = kontrolKur().filter((k) => k.tur === 'uyari');
+  if (uy.length) bildir(`${mesaj ? mesaj + ' ' : ''}Kontrolde ${uy.length} uyarı var: ${uy[0].metin}${uy.length > 1 ? ' (diğerleri “Dergi, dil ve kontrol” bölümünde)' : ''}`, 'uyari');
+  else if (mesaj) bildir(mesaj);
+}
+$('#svg-indir').addEventListener('click', () => { const c = disaHazir(); if (c) { svgIndir(c.svg, dosyaAdi()); kontrolUyar('SVG hazır.'); } });
 for (const dpi of [300, 600]) {
   $('#png' + dpi).addEventListener('click', async () => {
     const c = disaHazir(); if (!c) return;
-    try { const r = await pngIndir(c.svg, c.W, c.H, dpi, dosyaAdi()); bildir(`PNG hazır: ${r.cw} × ${r.ch} px, ${dpi} dpi.`); }
+    try { const r = await pngIndir(c.svg, c.W, c.H, dpi, dosyaAdi()); kontrolUyar(`PNG hazır: ${r.cw} × ${r.ch} px, ${dpi} dpi.`); }
     catch (err) { bildir(err.message, 'hata'); }
   });
 }
-$('#pdf').addEventListener('click', () => { const c = disaHazir(); if (c) { pdfYazdir(c.svg, c.W, c.H, dosyaAdi()); bildir('Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin; kenar boşluğu “Yok”.'); } });
+$('#pdf').addEventListener('click', () => { const c = disaHazir(); if (c) { pdfYazdir(c.svg, c.W, c.H, dosyaAdi()); kontrolUyar('Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin; kenar boşluğu “Yok”.'); } });
 
 // ---------- panel olayları ----------
 $('#il-sec').addEventListener('change', async (e) => { const v = e.target.value; e.target.value = ''; if (v) await ilEkle(v); });
 // tüm illerin sınır rengi: genel rengi değiştirir, ile özel renkleri temizler
 $('#il-sinir-hepsi').addEventListener('input', (e) => degistir((d) => { d.renk.il_sinir = e.target.value; d.il_sinir_renk = {}; }, { panel: true }));
-$('#gen').addEventListener('change', (e) => degistir((d) => (d.boyut.gen = Math.min(30, Math.max(6, Number(e.target.value) || 16.5)))));
+$('#gen').addEventListener('change', (e) => degistir((d) => (d.boyut.gen = Math.min(30, Math.max(6, Number(e.target.value) || 16.5))), { panel: true }));
 $('#yuk').addEventListener('change', (e) => degistir((d) => (d.boyut.yuk = Math.min(30, Math.max(5, Number(e.target.value) || 14)))));
 $('#oto').addEventListener('change', (e) => degistir((d) => (d.boyut.oto = e.target.checked)));
 $('#pay').addEventListener('input', (e) => degistir((d) => (d.gorunum.pay = Number(e.target.value))));
@@ -456,8 +491,10 @@ $('#csv').addEventListener('change', async (e) => {
     if (r.hatalar.length) m += ` ${r.hatalar.length} satır okunamadı (ör. satır ${r.hatalar.slice(0, 3).join(', ')}).`;
     if (r.utm) m += ` ${r.utm} satırda değerler metre cinsinden (UTM gibi) görünüyor; ondalık dereceye çevirip yükleyin.`;
     if (r.takas) m += ` ${r.takas} satırda enlem/boylam yer değiştirmişti, düzeltildi.`;
-    if (r.disarda) m += ` ${r.disarda} nokta Türkiye dışında görünüyor.`;
-    bildir(m, r.hatalar.length || r.disarda ? 'uyari' : '');
+    const nd = noktaDenetimi({ ...D, noktalar: r.noktalar });
+    if (D.iller.length && nd.disarda) m += ` ${nd.disarda} nokta seçili illerin dışında: ${noktaOzeti(nd)}.`;
+    else if (!D.iller.length && r.disarda) m += ` ${r.disarda} nokta Türkiye dışında görünüyor.`;
+    bildir(m, r.hatalar.length || r.utm || nd.disarda ? 'uyari' : '');
   } catch (err) { bildir(err.message, 'hata'); }
 });
 $('#n-say').addEventListener('click', () => {
@@ -470,7 +507,7 @@ $('#n-say').addEventListener('click', () => {
     if (c) say[c.anahtar] = (say[c.anahtar] || 0) + 1; else disarda++;
   }
   degistir((d) => { for (const [a, n] of Object.entries(say)) d.ilceler[a] = { ...(d.ilceler[a] || {}), n }; }, { panel: true, gecmisZorla: true });
-  bildir(`${Object.keys(say).length} ilçenin n değeri nokta sayısından yazıldı.` + (disarda ? ` ${disarda} nokta seçili illerin dışında.` : ''));
+  bildir(`${Object.keys(say).length} ilçenin n değeri nokta sayısından yazıldı.` + (disarda ? ` ${disarda} nokta seçili illerin dışında: ${noktaOzeti(noktaDenetimi(D))}.` : ''), disarda ? 'uyari' : '');
 });
 $('#nokta-sil').addEventListener('click', () => {
   if (!D.noktalar.length) return;

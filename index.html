@@ -47,11 +47,24 @@
             <option value="tek">Tek harita + Türkiye konum eki</option>
             <option value="buyutec_dikey">Büyüteç: dünya → Türkiye → alan (alt alta)</option>
             <option value="buyutec_yatay">Büyüteç: dünya → Türkiye → alan (yan yana)</option>
+            <option value="buyutec_tr_dikey">Büyüteç: Türkiye → alan (alt alta)</option>
+            <option value="buyutec_tr_yatay">Büyüteç: Türkiye → alan (yan yana)</option>
           </select></label>
         <label class="satir"><span>Panel harfleri</span>
           <select data-yol="panel_harfi"><option value="kucuk">a, b, c</option><option value="buyuk">A, B, C</option><option value="yok">Yok</option></select></label>
         <label class="satir"><span>Kenar payı</span><input type="range" id="pay" min="0" max="0.6" step="0.01"></label>
         <button type="button" class="kucuk" id="gorunum-sifirla">Kaydırmayı sıfırla</button>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Dergi, dil ve kontrol</summary>
+      <div class="alan">
+        <label class="satir"><span>Dergi</span><select id="dergi"><option value="">Serbest (dergi seçilmedi)</option></select></label>
+        <label class="satir" id="dergi-sutun-satir" hidden><span>Sütun</span><select id="dergi-sutun"></select></label>
+        <label class="satir"><span>Şekil dili</span><select id="dil"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+        <p class="ipucu">Dergi seçilince genişlik ve en küçük puntoyu sağlayan yazı ölçeği ayarlanır. Dil değişince varsayılan metinler çevrilir; kendi yazdıklarınız kalır.</p>
+        <ul id="kontrol" class="kontrol"></ul>
       </div>
     </details>
 

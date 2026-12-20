@@ -123,9 +123,10 @@ export function alanMerkez(ring) {
   return a ? { alan: Math.abs(a), x: cx / (6 * a), y: cy / (6 * a) } : { alan: 0, x: 0, y: 0 };
 }
 
-// Derece -> 30°30′ D biçimi
-export function dms(deger, eksen) {
-  const yon = eksen === 'lon' ? (deger >= 0 ? 'D' : 'B') : (deger >= 0 ? 'K' : 'G');
+// Derece -> 30°30′ D (Türkçe) ya da 30°30′ E (İngilizce) biçimi
+export function dms(deger, eksen, dil = 'tr') {
+  const [d0, b0, k0, g0] = dil === 'en' ? ['E', 'W', 'N', 'S'] : ['D', 'B', 'K', 'G'];
+  const yon = eksen === 'lon' ? (deger >= 0 ? d0 : b0) : (deger >= 0 ? k0 : g0);
   const v = Math.abs(deger);
   let d = Math.floor(v + 1e-9);
   let m = Math.round((v - d) * 60);

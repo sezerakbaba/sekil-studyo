@@ -25,6 +25,13 @@ const AR_DUNYA = (EE_KAPSAM.x1 - EE_KAPSAM.x0) / (EE_KAPSAM.y1 - EE_KAPSAM.y0);
 const AR_TURKIYE = ((TR_PANEL[2] - TR_PANEL[0]) * Math.cos(((TR_PANEL[1] + TR_PANEL[3]) / 2) * RAD)) / (TR_PANEL[3] - TR_PANEL[1]);
 const VURGU = '#b2182b';
 
+// Şekil dili (arayüz dilinden bağımsız). Yer adları her iki dilde Türkçe yazımıyla kalır.
+const SOZ = {
+  tr: { ilSiniri: 'İl sınırı', ilceSiniri: 'İlçe sınırı', kuzey: 'K', ondalik: ',', natural: 'dünya ve komşu ülkeler: Natural Earth.', deniz: ['Karadeniz', 'Akdeniz', 'Ege'] },
+  en: { ilSiniri: 'Provincial boundary', ilceSiniri: 'District boundary', kuzey: 'N', ondalik: '.', natural: 'world and neighbouring countries: Natural Earth.', deniz: ['Black Sea', 'Mediterranean Sea', 'Aegean'] },
+};
+const soz = (d) => SOZ[d.dil] || SOZ.tr;
+
 const r = (v) => (Math.round(v * 100) / 100).toString();
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -63,7 +70,7 @@ export function yerlesimHesapla(d, bantH = 0) {
   const kor = d.ogeler.koordinat;
   const ml = kor ? 40 * fs : 3, mr = kor ? 8 : 3, mt = kor ? 8 : 3;
   const duzenAd = d.duzen || 'tek';
-  const kaynakX = duzenAd === 'buyutec_yatay' && VERI.dunya && d.iller.length ? 4 : ml;
+  const kaynakX = duzenAd.endsWith('_yatay') && VERI.dunya && d.iller.length ? 4 : ml;
   // kaynak satırı sığmazsa kelime sınırından alt satıra geçer; yer, Natural Earth eki eklenebileceği varsayılarak ayrılır
   const kaynakSatir = kaynakSatirlari(kaynakMetni(d, !!VERI.dunya), W - kaynakX - 4, fs);
   const kaynakH = kaynakSatir.length ? 13 * fs + (kaynakSatir.length - 1) * KAYNAK_SATIR_H * fs : 0;
@@ -82,23 +89,34 @@ export function yerlesimHesapla(d, bantH = 0) {
     const fh = anaYukseklik(fw, mt + mb);
     return sonuc(fh + mt + mb, { x: ml, y: mt, w: fw, h: fh }, null);
   }
-  // büyüteç düzeni: a dünya, b Türkiye, c çalışma alanı
+  // büyüteç düzeni: a dünya (yalnız dünyalı düzenlerde), b Türkiye, c çalışma alanı
   const harfH = d.panel_harfi === 'yok' ? 2 : 12 * fs;
   const ust = mt + harfH;
-  let a, b, c;
-  if (duzen === 'buyutec_dikey') {
+  const dunyali = !duzen.includes('_tr_');
+  let a = null, b, c;
+  if (duzen.endsWith('_dikey')) {
     const bosluk = 8;
     const wAll = W - ml - mr;
-    const hT = (wAll - bosluk) / (AR_DUNYA + AR_TURKIYE);
-    a = { x: ml, y: ust, w: hT * AR_DUNYA, h: hT };
-    b = { x: ml + a.w + bosluk, y: ust, w: hT * AR_TURKIYE, h: hT };
+    let hT;
+    if (dunyali) {
+      hT = (wAll - bosluk) / (AR_DUNYA + AR_TURKIYE);
+      a = { x: ml, y: ust, w: hT * AR_DUNYA, h: hT };
+      b = { x: ml + a.w + bosluk, y: ust, w: hT * AR_TURKIYE, h: hT };
+    } else {
+      // Türkiye paneli tek başına: dar şekilde genişliğin çoğunu, geniş şekilde yaklaşık yarısını alır
+      const bw = wAll * (W < 12 * CM ? 0.8 : 0.58);
+      hT = bw / AR_TURKIYE;
+      b = { x: ml, y: ust, w: bw, h: hT };
+    }
     const cy = ust + hT + 14 * fs + harfH;
     c = { x: ml, y: cy, w: wAll, h: anaYukseklik(wAll, cy + mb) };
   } else {
     const solX = 4, araX = (kor ? 44 : 14) * fs;
     const solW = (W - solX - mr - araX) * 0.36;
-    a = { x: solX, y: ust, w: solW, h: solW / AR_DUNYA };
-    b = { x: solX, y: a.y + a.h + 14 * fs + harfH, w: solW, h: solW / AR_TURKIYE };
+    if (dunyali) {
+      a = { x: solX, y: ust, w: solW, h: solW / AR_DUNYA };
+      b = { x: solX, y: a.y + a.h + 14 * fs + harfH, w: solW, h: solW / AR_TURKIYE };
+    } else b = { x: solX, y: ust, w: solW, h: solW / AR_TURKIYE };
     const cx = solX + solW + araX;
     const cw = W - cx - mr;
     c = { x: cx, y: ust, w: cw, h: Math.max(anaYukseklik(cw, ust + mb), b.y + b.h - ust) };
@@ -311,7 +329,7 @@ export function ciz(d, ui = null) {
     if (d.lejant.acik) b.lejant = lejant(d, ilceler, fs);
     if (d.ogeler.inset && !L.paneller) b.inset = inset(d, F.w * d.inset_gen, fs);
     if (d.ogeler.olcek) b.olcek = olcek(d, f, F, fs);
-    if (d.ogeler.kuzey) b.kuzey = kuzey(fs);
+    if (d.ogeler.kuzey) b.kuzey = kuzey(d, fs);
     return b;
   };
   let f = izdusum(L.kutu, L.cerceve, d.gorunum.pay, d.gorunum.ofset);
@@ -418,7 +436,7 @@ export function ciz(d, ui = null) {
     const s = g.boyut * PT;
     const isr = isaret(g.sekil, x, y, s, g.renk, g.kontur || '#ffffff', 0.6);
     o.push(ui ? `<g data-surukle="nokta:${i}" class="suruklenir nokta">${isr}</g>` : isr);
-    if (d.ogeler.nokta_etiketi && p.ad) o.push(metin(x + s * 0.7, y + s * 0.3, p.ad, { boy: 5.4 * fs, hiza: 'start', halo: true }));
+    if (d.ogeler.nokta_etiketi && p.ad) o.push(metin(x + s * 0.7, y + s * 0.3, p.ad, { boy: 5.8 * fs, hiza: 'start', halo: true }));
   });
   o.push(`<g pointer-events="none">${etk.kilavuz.join('')}</g>`);
   o.push(etk.etiketler.join(''));
@@ -434,13 +452,13 @@ export function ciz(d, ui = null) {
       const x = f(lon, 0)[0];
       if (x < F.x + 2 || x > F.x + F.w - 2) continue;
       cent += `M${r(x)} ${r(F.y + F.h)}v3M${r(x)} ${r(F.y)}v-3`;
-      yazi.push(metin(x, F.y + F.h + 4 + 6 * PT * fs, dms(lon, 'lon'), { boy: 6 * fs, renk: '#333' }));
+      yazi.push(metin(x, F.y + F.h + 4 + 6 * PT * fs, dms(lon, 'lon', d.dil), { boy: 6 * fs, renk: '#333' }));
     }
     for (let lat = Math.ceil(gor[1] / adimY - 1e-9) * adimY; lat <= gor[3] + 1e-9; lat += adimY) {
       const y = f(0, lat)[1];
       if (y < F.y + 2 || y > F.y + F.h - 2) continue;
       cent += `M${r(F.x)} ${r(y)}h-3M${r(F.x + F.w)} ${r(y)}h3`;
-      yazi.push(metin(F.x - 5, y + 2.2 * fs, dms(lat, 'lat'), { boy: 6 * fs, renk: '#333', hiza: 'end' }));
+      yazi.push(metin(F.x - 5, y + 2.2 * fs, dms(lat, 'lat', d.dil), { boy: 6 * fs, renk: '#333', hiza: 'end' }));
     }
     o.push(`<path d="${cent}" stroke="#333" stroke-width="0.6" fill="none"/>`, ...yazi);
   }
@@ -481,7 +499,7 @@ function kaynakSatirlari(metinS, maxW, fs) {
 // Dünya ya da komşu ülke katmanı görünüyorsa Natural Earth atfı eklenir (kullanıcı metninde yoksa).
 export function kaynakMetni(d, natural) {
   let k = d.kaynak || '';
-  if (natural && k && !/Natural Earth/i.test(k)) k = k.replace(/\.?\s*$/, '') + '; dünya ve komşu ülkeler: Natural Earth.';
+  if (natural && k && !/Natural Earth/i.test(k)) k = k.replace(/\.?\s*$/, '') + '; ' + soz(d).natural;
   return k;
 }
 
@@ -494,29 +512,33 @@ function panelHarfi(d, P, i, fs) {
 const kesik = (x1, y1, x2, y2) => `<path d="M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}" stroke="${VURGU}" stroke-width="0.7" stroke-dasharray="3 2" fill="none"/>`;
 const kutuKoseleri = (k) => ({ ul: [k.x, k.y], ur: [k.x + k.w, k.y], al: [k.x, k.y + k.h], ar: [k.x + k.w, k.y + k.h] });
 
-// a: dünya (Equal Earth), b: Türkiye (il sınırları, komşu ülkeler, deniz), büyüteç çizgileri a→b→c
+// a: dünya (Equal Earth; Türkiye büyüteçlerinde yok), b: Türkiye (il sınırları, komşu ülkeler, deniz), büyüteç çizgileri a→b→c
 function buyutecPanelleri(d, L, gor, fs) {
   const { a, b, duzen } = L.paneller;
   const F = L.cerceve;
   const o = [];
   const deniz = d.renk.arka, kara = d.renk.yabanci;
-  o.push(`<defs><clipPath id="panel-a"><rect x="${r(a.x)}" y="${r(a.y)}" width="${r(a.w)}" height="${r(a.h)}"/></clipPath><clipPath id="panel-b"><rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" height="${r(b.h)}"/></clipPath></defs>`);
+  o.push(`<defs><clipPath id="panel-b"><rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" height="${r(b.h)}"/></clipPath></defs>`);
 
   // --- a: dünya ---
-  const s = a.w / (EE_KAPSAM.x1 - EE_KAPSAM.x0);
-  const fa = (lon, lat) => { const [x, y] = equalEarth(lon, lat); return [a.x + (x - EE_KAPSAM.x0) * s, a.y + (EE_KAPSAM.y1 - y) * s]; };
-  let dunya = '', tr = '';
-  for (const u of VERI.dunya.d110) { const p = yol(u.g, fa, 1); if (u.a3 === 'TUR') tr += p; else dunya += p; }
-  let izgara = '';
-  for (let lon = -180; lon <= 180; lon += 60) { let q = ''; for (let lat = DUNYA_ENLEM[0]; lat <= DUNYA_ENLEM[1]; lat += 2) { const [x, y] = fa(lon, lat); q += (q ? 'L' : 'M') + r(x) + ' ' + r(y); } izgara += q; }
-  for (let lat = -30; lat <= 60; lat += 30) { const [x0, y] = fa(-180, lat), [x1] = fa(180, lat); izgara += `M${r(x0)} ${r(y)}L${r(x1)} ${r(y)}`; }
-  o.push(`<g clip-path="url(#panel-a)"><rect x="${r(a.x)}" y="${r(a.y)}" width="${r(a.w)}" height="${r(a.h)}" fill="${deniz}"/>`);
-  o.push(`<path d="${izgara}" stroke="#ffffff" stroke-width="0.4" fill="none" opacity="0.8"/>`);
-  o.push(`<path d="${dunya}" fill="${kara}" stroke="#ffffff" stroke-width="0.25" stroke-linejoin="round"/><path d="${tr}" fill="${VURGU}" stroke="${VURGU}" stroke-width="0.3"/></g>`);
-  o.push(`<rect x="${r(a.x)}" y="${r(a.y)}" width="${r(a.w)}" height="${r(a.h)}" fill="none" stroke="#555" stroke-width="0.6"/>`);
-  const p1 = fa(TR_PANEL[0], TR_PANEL[3]), p2 = fa(TR_PANEL[2], TR_PANEL[1]);
-  const trK = { x: p1[0] - 1.5, y: p1[1] - 1.5, w: p2[0] - p1[0] + 3, h: p2[1] - p1[1] + 3 };
-  o.push(`<rect x="${r(trK.x)}" y="${r(trK.y)}" width="${r(trK.w)}" height="${r(trK.h)}" fill="none" stroke="${VURGU}" stroke-width="0.9"/>`);
+  let trK = null;
+  if (a) {
+    o.push(`<defs><clipPath id="panel-a"><rect x="${r(a.x)}" y="${r(a.y)}" width="${r(a.w)}" height="${r(a.h)}"/></clipPath></defs>`);
+    const s = a.w / (EE_KAPSAM.x1 - EE_KAPSAM.x0);
+    const fa = (lon, lat) => { const [x, y] = equalEarth(lon, lat); return [a.x + (x - EE_KAPSAM.x0) * s, a.y + (EE_KAPSAM.y1 - y) * s]; };
+    let dunya = '', tr = '';
+    for (const u of VERI.dunya.d110) { const p = yol(u.g, fa, 1); if (u.a3 === 'TUR') tr += p; else dunya += p; }
+    let izgara = '';
+    for (let lon = -180; lon <= 180; lon += 60) { let q = ''; for (let lat = DUNYA_ENLEM[0]; lat <= DUNYA_ENLEM[1]; lat += 2) { const [x, y] = fa(lon, lat); q += (q ? 'L' : 'M') + r(x) + ' ' + r(y); } izgara += q; }
+    for (let lat = -30; lat <= 60; lat += 30) { const [x0, y] = fa(-180, lat), [x1] = fa(180, lat); izgara += `M${r(x0)} ${r(y)}L${r(x1)} ${r(y)}`; }
+    o.push(`<g clip-path="url(#panel-a)"><rect x="${r(a.x)}" y="${r(a.y)}" width="${r(a.w)}" height="${r(a.h)}" fill="${deniz}"/>`);
+    o.push(`<path d="${izgara}" stroke="#ffffff" stroke-width="0.4" fill="none" opacity="0.8"/>`);
+    o.push(`<path d="${dunya}" fill="${kara}" stroke="#ffffff" stroke-width="0.25" stroke-linejoin="round"/><path d="${tr}" fill="${VURGU}" stroke="${VURGU}" stroke-width="0.3"/></g>`);
+    o.push(`<rect x="${r(a.x)}" y="${r(a.y)}" width="${r(a.w)}" height="${r(a.h)}" fill="none" stroke="#555" stroke-width="0.6"/>`);
+    const p1 = fa(TR_PANEL[0], TR_PANEL[3]), p2 = fa(TR_PANEL[2], TR_PANEL[1]);
+    trK = { x: p1[0] - 1.5, y: p1[1] - 1.5, w: p2[0] - p1[0] + 3, h: p2[1] - p1[1] + 3 };
+    o.push(`<rect x="${r(trK.x)}" y="${r(trK.y)}" width="${r(trK.w)}" height="${r(trK.h)}" fill="none" stroke="${VURGU}" stroke-width="0.9"/>`);
+  }
 
   // --- b: Türkiye ---
   const fb = izdusum(TR_PANEL, b, 0, [0, 0]);
@@ -530,8 +552,15 @@ function buyutecPanelleri(d, L, gor, fs) {
   o.push(`<path d="${secili}" fill="${VURGU}" stroke="#ffffff" stroke-width="0.35" stroke-linejoin="round"/>`);
   o.push(`<path d="${yol(VERI.ulke, fb, 1)}" fill="none" stroke="#7d7d77" stroke-width="0.5" stroke-linejoin="round"/>`);
   if (d.ogeler.deniz_adlari && b.w >= 150) {   // panel çok darsa deniz adları kenardan taşar
-    const dz = (lon, lat, t) => { const [x, y] = fb(lon, lat); return metin(x, y, t, { boy: 5.6 * fs, italik: true, renk: '#4f6f8f' }); };
-    o.push(dz(31.4, 41.95, 'Karadeniz'), dz(30.9, 35.8, 'Akdeniz'), dz(25.85, 39.55, 'Ege'));
+    // ad panelden taşmasın: yazı genişliğine göre panelin içine çekilir
+    const dz = (lon, lat, t) => {
+      const [x0, y] = fb(lon, lat);
+      const yw = genislik(t, 5.8 * fs * PT) / 2 + 2;
+      const x = Math.min(b.x + b.w - yw, Math.max(b.x + yw, x0));
+      return metin(x, y, t, { boy: 5.8 * fs, italik: true, renk: '#4f6f8f' });
+    };
+    const [kd, ak, eg] = soz(d).deniz;
+    o.push(dz(31.4, 41.95, kd), dz(30.9, 35.8, ak), dz(25.85, 39.55, eg));
   }
   o.push('</g>');
   o.push(`<rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" height="${r(b.h)}" fill="none" stroke="#555" stroke-width="0.6"/>`);
@@ -540,15 +569,17 @@ function buyutecPanelleri(d, L, gor, fs) {
   o.push(`<rect x="${r(cK.x)}" y="${r(cK.y)}" width="${r(cK.w)}" height="${r(cK.h)}" fill="none" stroke="${VURGU}" stroke-width="0.9"/>`);
 
   // --- büyüteç çizgileri ---
-  const K1 = kutuKoseleri(trK), B = kutuKoseleri(b), K2 = kutuKoseleri(cK), C = kutuKoseleri(F);
-  if (duzen === 'buyutec_dikey') {
-    o.push(kesik(...K1.ur, ...B.ul), kesik(...K1.ar, ...B.al));    // a (solda) → b (sağda)
-    o.push(kesik(...K2.al, ...C.ul), kesik(...K2.ar, ...C.ur));    // b (üstte) → c (altta)
+  const B = kutuKoseleri(b), K2 = kutuKoseleri(cK), C = kutuKoseleri(F);
+  const K1 = trK && kutuKoseleri(trK);
+  if (duzen.endsWith('_dikey')) {
+    if (K1) o.push(kesik(...K1.ur, ...B.ul), kesik(...K1.ar, ...B.al));    // a (solda) → b (sağda)
+    o.push(kesik(...K2.al, ...C.ul), kesik(...K2.ar, ...C.ur));            // b (üstte) → c (altta)
   } else {
-    o.push(kesik(...K1.al, ...B.ul), kesik(...K1.ar, ...B.ur));    // a (üstte) → b (altta)
-    o.push(kesik(...K2.ur, ...C.ul), kesik(...K2.ar, ...C.al));    // b (solda) → c (sağda)
+    if (K1) o.push(kesik(...K1.al, ...B.ul), kesik(...K1.ar, ...B.ur));    // a (üstte) → b (altta)
+    o.push(kesik(...K2.ur, ...C.ul), kesik(...K2.ar, ...C.al));            // b (solda) → c (sağda)
   }
-  o.push(panelHarfi(d, a, 0, fs), panelHarfi(d, b, 1, fs), panelHarfi(d, F, 2, fs));
+  const sira = a ? [a, b, F] : [b, F];
+  sira.forEach((P, i) => o.push(panelHarfi(d, P, i, fs)));
   return o.join('');
 }
 
@@ -587,9 +618,9 @@ function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
       if (!renkIller.has(rk)) renkIller.set(rk, []);
       renkIller.get(rk).push(VERI.ilKod[k].ad);
     }
-    if (renkIller.size <= 1) satirlar.push({ tip: 'cizgi', w: 1.2, renk: [...renkIller.keys()][0] || d.renk.il_sinir, ad: 'İl sınırı' });
-    else for (const [rk, adlar] of renkIller) satirlar.push({ tip: 'cizgi', w: 1.2, renk: rk, ad: `İl sınırı (${adlar.join(', ')})` });
-    satirlar.push({ tip: 'cizgi', w: 0.5, renk: d.renk.ilce_sinir, ad: 'İlçe sınırı' });
+    if (renkIller.size <= 1) satirlar.push({ tip: 'cizgi', w: 1.2, renk: [...renkIller.keys()][0] || d.renk.il_sinir, ad: soz(d).ilSiniri });
+    else for (const [rk, adlar] of renkIller) satirlar.push({ tip: 'cizgi', w: 1.2, renk: rk, ad: `${soz(d).ilSiniri} (${adlar.join(', ')})` });
+    satirlar.push({ tip: 'cizgi', w: 0.5, renk: d.renk.ilce_sinir, ad: soz(d).ilceSiniri });
   }
   const pad = serbest ? 0 : 5;
   const baslikPx = px * 1.04;
@@ -652,7 +683,7 @@ function inset(d, w, fs) {
 const GUZEL_KM = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
 function olcek(d, f, F, fs) {
   const boy = 6 * fs, px = boy * PT;
-  const fmt = (v) => (Number.isInteger(v) ? String(v) : String(v).replace('.', ','));
+  const fmt = (v) => (Number.isInteger(v) ? String(v) : String(v).replace('.', soz(d).ondalik));
   // çubuğun yarısı, orta ve uç sayılarının yan yana sığacağı kadar uzun olmalı
   const sigar = (v) => (v * f.kmPx) / 2 >= (genislik(fmt(v / 2), px) + genislik(fmt(v), px)) / 2 + 4;
   let km = d.ogeler.olcek_km;
@@ -676,13 +707,13 @@ function olcek(d, f, F, fs) {
 }
 
 // ---------- kuzey oku ----------
-function kuzey(fs) {
+function kuzey(d, fs) {
   const w = 12 * fs, h = 20 * fs;
   const px = 8 * fs * PT;
   const ty = px * 0.95;
   const top = ty + 2;
   const s =
-    metin(w / 2, ty, 'K', { boy: 8 * fs, kalin: true, renk: '#222' }) +
+    metin(w / 2, ty, soz(d).kuzey, { boy: 8 * fs, kalin: true, renk: '#222' }) +
     `<path d="M${r(w / 2)} ${r(top)}L${r(w)} ${r(top + h)}L${r(w / 2)} ${r(top + h * 0.72)}Z" fill="#ffffff" stroke="#222" stroke-width="0.7" stroke-linejoin="round"/>` +
     `<path d="M${r(w / 2)} ${r(top)}L0 ${r(top + h)}L${r(w / 2)} ${r(top + h * 0.72)}Z" fill="#222" stroke="#222" stroke-width="0.7" stroke-linejoin="round"/>`;
   return { w, h: top + h, svg: s };

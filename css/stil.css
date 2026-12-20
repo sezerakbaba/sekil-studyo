@@ -114,3 +114,13 @@ hr { border: 0; border-top: 1px solid var(--cizgi); margin: 4px 0; width: 100%; 
   .sahne { min-height: 55vh; }
 }
 @media (prefers-reduced-motion: reduce) { .bildirim { transition: none; } }
+
+.kontrol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.35; }
+.kontrol li { padding: 4px 6px 4px 22px; border-radius: 5px; position: relative; }
+.kontrol li::before { position: absolute; left: 6px; top: 4px; font-weight: 700; }
+.kontrol li.tamam { color: #2f5d34; }
+.kontrol li.tamam::before { content: "✓"; }
+.kontrol li.uyari { background: #fff4e0; color: #7a4a00; }
+.kontrol li.uyari::before { content: "!"; }
+.kontrol li.bilgi { color: var(--soluk); }
+.kontrol li.bilgi::before { content: "i"; font-style: italic; }

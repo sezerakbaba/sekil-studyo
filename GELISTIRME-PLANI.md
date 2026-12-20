@@ -84,17 +84,17 @@ basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri derg
 ## 3. Yol haritası (öncelik sırasıyla)
 
 ### v0.2 — Dergiye hazır dosya *(en yüksek öncelik)*
-1. **Dergi ön ayarları:** Nature, Cell, Elsevier, PLOS ONE, Science (doğrulandıktan sonra) ve "Özel". Her biri genişlik
+1. **Dergi ön ayarları:** *(uygulandı: Nature, Springer, Elsevier, PLOS, Wiley; `js/kontrol.js`. Cell ve Science henüz yok; TIFF yok)* Nature, Cell, Elsevier, PLOS ONE, Science (doğrulandıktan sonra) ve "Özel". Her biri genişlik
    seçeneklerini (tek / 1,5 / çift sütun), en küçük ve en büyük puntoyu, panel harfi stilini, varsayılan biçimi ve dpi'ı
    ayarlar. Ön ayarlar `dergiler.json` dosyasında kaynak bağlantısı ve son doğrulama tarihiyle tutulur; kurallar
    değiştiğinde tek yerden güncellenir.
-2. **Şekil dili TR/EN:** Arayüz dilinden ayrı ayarlanır. İngilizcede "Sampling stratum", "Not sampled", "N", "km",
+2. **Şekil dili TR/EN:** *(uygulandı)* Arayüz dilinden ayrı ayarlanır. İngilizcede "Sampling stratum", "Not sampled", "N", "km",
    "30°30′E", "Provincial/District boundary" kullanılır. İl ve ilçe adları Türkçe karakterleriyle kalır (dergiler yer
    adlarında bunu kabul ediyor).
 3. **TIFF (LZW) dışa aktarma:** JS'de yazılacak bir kodlayıcıyla; 300/500/600/1000 dpi. PLOS'un 10 MB sınırını aşarsa uyarı verir.
 4. **Gömülü yazı tipi:** Arimo (Arial ile aynı metrikler, Apache 2.0) SVG'ye alt küme olarak gömülür. PNG/TIFF her
    bilgisayarda aynı çıkar; PDF'te font gömülü kalır.
-5. **Dergiye uygunluk ön kontrolü:** Dışa aktarmadan önce bir rapor: en küçük punto (gerçek ölçüde), en ince çizgi
+5. **Dergiye uygunluk ön kontrolü:** *(ilk sürüm uygulandı: ölçü, punto, gizlenen ad, il dışı nokta, kaynak, ölçek, gizlilik notu; çizgi kalınlığı, dosya boyutu ve renk körlüğü denetimi kaldı)* Dışa aktarmadan önce bir rapor: en küçük punto (gerçek ölçüde), en ince çizgi
    (≥0,25 pt), genişlik ve yükseklik sınırı, dosya boyutu, renk körlüğünde ayırt edilemeyen tabakalar, kaynak satırı ve
    ölçek var mı, kesin nokta konumu yayımlanıyor mu. Her madde ✔/⚠ olarak gösterilir.
 6. **Kaynak satırı ve atıf metni dergiye göre:** ODbL cümlesi, geoBoundaries + Runfola 2020; İngilizce ve Türkçe.

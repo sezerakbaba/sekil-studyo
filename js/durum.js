@@ -16,9 +16,11 @@ export const NOKTA_SEKILLERI = ['daire', 'ucgen', 'kare', 'elmas'];
 export function varsayilan() {
   return {
     surum: SURUM,
+    dil: 'tr',               // şekil dili: tr | en (arayüz Türkçe kalır)
+    dergi: null,             // { id, gen } — js/kontrol.js DERGILER
     iller: [],
     boyut: { gen: 16.5, yuk: 14, oto: true },
-    duzen: 'tek',            // tek | buyutec_dikey | buyutec_yatay
+    duzen: 'tek',            // tek | buyutec_dikey | buyutec_yatay | buyutec_tr_dikey | buyutec_tr_yatay
     panel_harfi: 'kucuk',    // kucuk (a,b,c) | buyuk (A,B,C) | yok
     gorunum: { pay: 0.06, ofset: [0, 0] },
     tabakalar: [
@@ -74,7 +76,9 @@ const nokta2 = (p) => Array.isArray(p) && p.length === 2 && p.every((x) => Numbe
 function temizle(d, v) {
   d.iller = Array.isArray(d.iller) ? [...new Set(d.iller.filter((k) => typeof k === 'string' && (!VERI.iller.length || VERI.ilKod[k])))] : [];
   d.boyut = { gen: sayi(d.boyut.gen, 6, 30, v.boyut.gen), yuk: sayi(d.boyut.yuk, 5, 30, v.boyut.yuk), oto: !!d.boyut.oto };
-  d.duzen = secenek(d.duzen, ['tek', 'buyutec_dikey', 'buyutec_yatay'], v.duzen);
+  d.dil = secenek(d.dil, ['tr', 'en'], 'tr');
+  d.dergi = d.dergi && typeof d.dergi === 'object' && typeof d.dergi.id === 'string' ? { id: d.dergi.id, gen: sayi(d.dergi.gen, 6, 30, null) } : null;
+  d.duzen = secenek(d.duzen, ['tek', 'buyutec_dikey', 'buyutec_yatay', 'buyutec_tr_dikey', 'buyutec_tr_yatay'], v.duzen);
   d.panel_harfi = secenek(d.panel_harfi, ['kucuk', 'buyuk', 'yok'], v.panel_harfi);
   d.gorunum = { pay: sayi(d.gorunum.pay, 0, 0.6, v.gorunum.pay), ofset: nokta2(d.gorunum.ofset) || [0, 0] };
   d.yazi = sayi(d.yazi, 0.8, 1.5, v.yazi);
@@ -132,6 +136,45 @@ function temizle(d, v) {
   d.lejant.baslik = metinMi(d.lejant.baslik);
   d.lejant.bos = metinMi(d.lejant.bos);
   d.kaynak = metinMi(d.kaynak);
+  return d;
+}
+
+// ---------- şekil dili ----------
+// Varsayılan metinler dil değişince çevrilir; kullanıcının kendi yazdığı metinler olduğu gibi kalır.
+const VARSAYILAN_METIN = [
+  ['lejant.baslik', 'Örnekleme tabakası (n = örnek sayısı)', 'Sampling stratum (n = number of samples)'],
+  ['lejant.bos', 'Örnekleme yapılmayan ilçe', 'District not sampled'],
+  ['kaynak', 'İl/ilçe sınırları: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO).',
+    'Province/district boundaries: General Command of Mapping (Türkiye), OCHA COD-AB Türkiye (HDX, CC BY-IGO).'],
+];
+const VARSAYILAN_TABAKA = [['Yüksek risk', 'High risk'], ['Orta risk', 'Medium risk'], ['Düşük risk', 'Low risk'], ['Karşılaştırma', 'Comparison']];
+const VARSAYILAN_GRUP = [['Örnekleme noktası', 'Sampling site'], ['Kan örneği', 'Blood sample'], ['Dışkı örneği', 'Faecal sample']];
+
+export function dilUygula(d, dil) {
+  if (d.dil === dil) return d;
+  const [ki, ka] = dil === 'en' ? [1, 2] : [2, 1];
+  const al = (y) => y.split('.').reduce((a, k) => a?.[k], d);
+  const yaz = (y, v) => { const p = y.split('.'); const son = p.pop(); p.reduce((a, k) => a[k], d)[son] = v; };
+  for (const sat of VARSAYILAN_METIN) {
+    const v = al(sat[0]);
+    if (typeof v === 'string' && v.includes(sat[ki])) yaz(sat[0], v.replace(sat[ki], sat[ka]));
+  }
+  const ceviri = (tablo) => new Map(tablo.map(([tr, en]) => (dil === 'en' ? [tr, en] : [en, tr])));
+  const tc = ceviri(VARSAYILAN_TABAKA);
+  for (const t of d.tabakalar) {
+    const yeni = tc.get(t.ad);
+    if (!yeni || d.tabakalar.some((x) => x.ad === yeni)) continue;
+    for (const e of Object.values(d.ilceler)) if (e.tabaka === t.ad) e.tabaka = yeni;
+    t.ad = yeni;
+  }
+  const gc = ceviri(VARSAYILAN_GRUP);
+  for (const g of d.gruplar) {
+    const yeni = gc.get(g.ad);
+    if (!yeni || d.gruplar.some((x) => x.ad === yeni)) continue;
+    for (const p of d.noktalar) if (p.grup === g.ad) p.grup = yeni;
+    g.ad = yeni;
+  }
+  d.dil = dil;
   return d;
 }
 

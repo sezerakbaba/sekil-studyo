@@ -24,7 +24,15 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
 - Koordinat çentikleri (30°30′ D), isteğe bağlı ızgara, kaynak satırı, yazı ölçeği.
 - **Düzen:** tek harita + Türkiye konum eki ya da **büyüteç**: (a) dünya (Equal Earth, eşit alanlı) → (b) Türkiye il
   haritası (komşu ülkeler, deniz adları) → (c) çalışma alanı; paneller arası kesikli bağlantı çizgileri otomatik, alt alta
-  ya da yan yana; panel harfleri a/b/c, A/B/C ya da yok. Deniz ve komşu ülkeler ana haritada da gösterilir (Natural Earth).
+  ya da yan yana; panel harfleri a/b/c, A/B/C ya da yok. Dünya paneli istenmezse **Türkiye büyüteci**: (a) Türkiye →
+  (b) çalışma alanı. Deniz ve komşu ülkeler ana haritada da gösterilir (Natural Earth).
+- **Dergi ön ayarları:** Nature, Springer, Elsevier, PLOS, Wiley; sütun seçilince genişlik ve derginin en küçük puntosunu
+  sağlayan yazı ölçeği ayarlanır. Springer ve Wiley değerleri yaygın kullanımdan alındı, derginin rehberiyle karşılaştırın.
+- **Şekil dili:** Türkçe ya da İngilizce (lejant satırları, koordinat yönleri N/E, kuzey oku, deniz adları, ondalık ayırıcı,
+  Natural Earth atfı). Varsayılan metinler çevrilir, kendi yazdıklarınız kalır; yer adları Türkçe yazımıyla kalır.
+- **Kontrol listesi:** genişlik, yükseklik sınırı, en küçük/en büyük punto, gizlenen ilçe adları, seçili illerin dışına
+  düşen noktalar (hangi ilde olduklarıyla), kaynak satırı, ölçek, nokta konumu gizliliği. Dışa aktarırken uyarı varsa
+  bildirilir.
 - Çıktı: **SVG** (düzenlenebilir, yazılar gerçek metin), **PNG 300/600 dpi** (dpi bilgisi gömülü; Word doğru cm’de açar),
   **PDF** (yazdırma penceresinde “PDF olarak kaydet” → vektör), **ayar .json**.
 - Geri al (Ctrl+Z, 60 adım); durum tarayıcıda (localStorage) saklanır.

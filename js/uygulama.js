@@ -86,7 +86,13 @@ function olcekle() {
   const s = Math.min((sahne.clientWidth - 48) / son.W, (sahne.clientHeight - 64) / son.H, 2.2);
   const svg = kagit.querySelector('svg');
   if (svg) { svg.style.width = son.W * s + 'px'; svg.style.height = son.H * s + 'px'; }
-  $('#durum').textContent = `Önizleme %${Math.round(s * 100)}`;
+  const rp = son.rapor || { gizli: [], tasinan: [] };
+  const notlar = [];
+  if (rp.gizli.length) notlar.push(`${rp.gizli.length} ilçe adı sığmadı, gizlendi`);
+  if (rp.tasinan.length) notlar.push(`${rp.tasinan.length} ad kılavuzla taşındı`);
+  const durum = $('#durum');
+  durum.textContent = `Önizleme %${Math.round(s * 100)}` + (notlar.length ? ' · ' + notlar.join(' · ') : '');
+  durum.title = [rp.gizli.length ? 'Gizlenen: ' + rp.gizli.join(', ') : '', rp.tasinan.length ? 'Taşınan: ' + rp.tasinan.join(', ') : '', notlar.length ? 'Adı elle taşımak ya da yazı ölçeğini küçültmek için ilçeye tıklayın.' : ''].filter(Boolean).join('\n');
 }
 new ResizeObserver(olcekle).observe($('#sahne'));
 

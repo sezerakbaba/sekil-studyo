@@ -101,11 +101,14 @@
         <hr>
         <label class="satir"><span>İlçe adları</span>
           <select data-yol="ogeler.ilce_adlari"><option value="hepsi">Hepsi</option><option value="ornekli">Yalnız örneklenenler</option><option value="yok">Gösterme</option></select></label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.cakisma"> Çakışan ilçe adlarını kaydır, sığmayanları gizle</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.n_etiketi"> İlçe altında “n = …”</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.kilavuz"> Taşınan etikete kılavuz çizgisi</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.komsu_etiket"> Komşu il adları</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.nokta_etiketi"> Nokta adları</label>
         <hr>
+        <label class="satir"><span>Lejant, konum eki, ölçek</span>
+          <select data-yol="ogeler.yerlesim"><option value="oto">Otomatik (alanı örterse haritanın altına)</option><option value="ic">Haritanın içinde</option><option value="dis">Haritanın altında</option></select></label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.olcek"> Ölçek çubuğu</label>
         <label class="satir"><span>Ölçek (km)</span><input type="number" min="1" step="1" data-yol="ogeler.olcek_km" placeholder="otomatik"></label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.kuzey"> Kuzey oku</label>

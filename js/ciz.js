@@ -56,7 +56,8 @@ export function isaret(sekil, x, y, s, renk, kontur = '#ffffff', kw = 0.6) {
 }
 
 // ---------- yerleşim ----------
-export function yerlesimHesapla(d) {
+// bantH: haritanın altına alınan öğeler (lejant, konum eki, ölçek) için ayrılan şeridin yüksekliği
+export function yerlesimHesapla(d, bantH = 0) {
   const fs = d.yazi;
   const W = d.boyut.gen * CM;
   const kor = d.ogeler.koordinat;
@@ -66,7 +67,8 @@ export function yerlesimHesapla(d) {
   // kaynak satırı sığmazsa kelime sınırından alt satıra geçer; yer, Natural Earth eki eklenebileceği varsayılarak ayrılır
   const kaynakSatir = kaynakSatirlari(kaynakMetni(d, !!VERI.dunya), W - kaynakX - 4, fs);
   const kaynakH = kaynakSatir.length ? 13 * fs + (kaynakSatir.length - 1) * KAYNAK_SATIR_H * fs : 0;
-  const mb = (kor ? 15 * fs : 3) + kaynakH;
+  const altBosluk = kor ? 15 * fs : 3;
+  const mb = altBosluk + (bantH ? bantH + 10 : 0) + kaynakH;
   const kutular = d.iller.map((k) => VERI.ilKod[k]?.bbox).filter(Boolean);
   const kutu = birlesikKutu(kutular);
   const duzen = kutu && VERI.dunya ? d.duzen || 'tek' : 'tek';
@@ -74,16 +76,16 @@ export function yerlesimHesapla(d) {
     if (d.boyut.oto && kutu) return Math.max(4 * CM, Math.min(24 * CM, oranliYukseklik(kutu, w, d.gorunum.pay)));
     return Math.max(3 * CM, d.boyut.yuk * CM - bosluk);
   };
+  const sonuc = (H, c, paneller) => ({ W, H, cerceve: c, kutu, kaynakY: H - 4 * fs, kaynakX, bantY: c.y + c.h + altBosluk + 6, paneller });
   if (duzen === 'tek') {
     const fw = W - ml - mr;
     const fh = anaYukseklik(fw, mt + mb);
-    const H = fh + mt + mb;
-    return { W, H, cerceve: { x: ml, y: mt, w: fw, h: fh }, kutu, kaynakY: H - 4 * fs, kaynakX, paneller: null };
+    return sonuc(fh + mt + mb, { x: ml, y: mt, w: fw, h: fh }, null);
   }
   // büyüteç düzeni: a dünya, b Türkiye, c çalışma alanı
   const harfH = d.panel_harfi === 'yok' ? 2 : 12 * fs;
   const ust = mt + harfH;
-  let a, b, c, H;
+  let a, b, c;
   if (duzen === 'buyutec_dikey') {
     const bosluk = 8;
     const wAll = W - ml - mr;
@@ -91,9 +93,7 @@ export function yerlesimHesapla(d) {
     a = { x: ml, y: ust, w: hT * AR_DUNYA, h: hT };
     b = { x: ml + a.w + bosluk, y: ust, w: hT * AR_TURKIYE, h: hT };
     const cy = ust + hT + 14 * fs + harfH;
-    const ch = anaYukseklik(wAll, cy + mb);
-    c = { x: ml, y: cy, w: wAll, h: ch };
-    H = cy + ch + mb;
+    c = { x: ml, y: cy, w: wAll, h: anaYukseklik(wAll, cy + mb) };
   } else {
     const solX = 4, araX = (kor ? 44 : 14) * fs;
     const solW = (W - solX - mr - araX) * 0.36;
@@ -101,33 +101,239 @@ export function yerlesimHesapla(d) {
     b = { x: solX, y: a.y + a.h + 14 * fs + harfH, w: solW, h: solW / AR_TURKIYE };
     const cx = solX + solW + araX;
     const cw = W - cx - mr;
-    const ch = anaYukseklik(cw, ust + mb);
-    c = { x: cx, y: ust, w: cw, h: Math.max(ch, b.y + b.h - ust) };
-    H = c.y + c.h + mb;
+    c = { x: cx, y: ust, w: cw, h: Math.max(anaYukseklik(cw, ust + mb), b.y + b.h - ust) };
   }
-  return { W, H, cerceve: c, kutu, kaynakY: H - 4 * fs, kaynakX, paneller: { duzen, a, b } };
+  return sonuc(c.y + c.h + mb, c, { duzen, a, b });
+}
+
+const kutuCakisir = (a, b, pay = 0) => a[0] < b[2] + pay && a[2] > b[0] - pay && a[1] < b[3] + pay && a[3] > b[1] - pay;
+const KOSE_SIRASI = {
+  lejant: ['UL', 'UR', 'AL', 'AR'], inset: ['AR', 'AL', 'UR', 'UL'], olcek: ['AL', 'AR', 'UL', 'UR'], kuzey: ['UR', 'UL', 'AR', 'AL'],
+};
+// içeride kalabilmek için öğenin kapladığı çalışma alanı payı en çok bu kadar olabilir (otomatik kipte)
+const ORTU_ESIK = { lejant: 0.03, inset: 0.03, olcek: 0.08 };
+
+function koseKonum(F, k, w, h, pad = 6) {
+  return {
+    UL: [F.x + pad, F.y + pad], UR: [F.x + F.w - w - pad, F.y + pad],
+    AL: [F.x + pad, F.y + F.h - h - pad], AR: [F.x + F.w - w - pad, F.y + F.h - h - pad],
+  }[k];
+}
+
+// Her öğe için karar: köşe (UL/UR/AL/AR), 'elle' (kullanıcı taşıdı), 'yanina' (köşeler dolu) ya da 'bant' (haritanın altı).
+// Otomatik kipte lejant/konum eki/ölçek çalışma alanını örtecekse alta alınır; kuzey oku her zaman içeride kalır.
+function ogeKarar(d, F, f, boyut) {
+  const mod = d.ogeler.yerlesim || 'oto';
+  const alan = d.iller.map((k) => VERI.ilKod[k]);
+  const doluluk = (x, y, w, h) => {
+    let ic = 0;
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+      const [lo, la] = f.ters(x + ((i + 0.5) / 8) * w, y + ((j + 0.5) / 8) * h);
+      if (alan.some((il) => lo >= il.bbox[0] && lo <= il.bbox[2] && la >= il.bbox[1] && la <= il.bbox[3] && cokgenIcinde(lo, la, il.g))) ic++;
+    }
+    return ic / 64;
+  };
+  const karar = {}, dolu = {};
+  for (const [ad, o] of Object.entries(boyut)) {
+    const p = d.yerlesim[ad];
+    if (!p) continue;
+    karar[ad] = 'elle';
+    const x = F.x + p[0] * F.w, y = F.y + p[1] * F.h;
+    dolu[(y + o.h / 2 < F.y + F.h / 2 ? 'U' : 'A') + (x + o.w / 2 < F.x + F.w / 2 ? 'L' : 'R')] = ad;
+  }
+  for (const ad of ['inset', 'lejant', 'olcek', 'kuzey']) {
+    const o = boyut[ad];
+    if (!o || karar[ad]) continue;
+    if (mod === 'dis' && ad !== 'kuzey') { karar[ad] = 'bant'; continue; }
+    const sira = KOSE_SIRASI[ad];
+    let en = null;
+    for (const k of sira) {
+      if (dolu[k]) continue;
+      const [x, y] = koseKonum(F, k, o.w, o.h);
+      const s = doluluk(x, y, o.w, o.h);
+      if (!en || s + sira.indexOf(k) * 0.001 < en.s + sira.indexOf(en.k) * 0.001) en = { k, s };
+    }
+    const sigmaz = o.w > F.w - 12 || o.h > F.h - 12;
+    if (mod === 'oto' && ad !== 'kuzey' && (sigmaz || !en || en.s > ORTU_ESIK[ad])) { karar[ad] = 'bant'; continue; }
+    if (en) { karar[ad] = en.k; dolu[en.k] = ad; } else karar[ad] = 'yanina';
+  }
+  return { karar, dolu };
+}
+
+// İçerideki öğelerin son konumu (köşe, elle ya da dolu köşedeki komşu öğenin yanı)
+function icKonumlar(d, ogeler, karar, dolu, F) {
+  const sonuc = {};
+  for (const [ad, o] of Object.entries(ogeler)) {
+    if (karar[ad] === 'elle') sonuc[ad] = [F.x + d.yerlesim[ad][0] * F.w, F.y + d.yerlesim[ad][1] * F.h];
+    else if (/^[UA][LR]$/.test(karar[ad])) {
+      const [x, y] = koseKonum(F, karar[ad], o.w, o.h);
+      const ince = ad === 'kuzey' || ad === 'olcek';   // küçük öğeler köşeden biraz içeride dursun
+      sonuc[ad] = ince ? [x + (karar[ad].endsWith('L') ? 4 : -4), y + (karar[ad].startsWith('U') ? 2 : 0)] : [x, y];
+    }
+  }
+  for (const [ad, o] of Object.entries(ogeler)) {
+    if (karar[ad] !== 'yanina') continue;
+    const k = KOSE_SIRASI[ad][0], komsuAd = dolu[k], komsu = ogeler[komsuAd], kp = sonuc[komsuAd];
+    if (!komsu || !kp) { sonuc[ad] = koseKonum(F, k, o.w, o.h); continue; }
+    if (ad === 'kuzey') sonuc[ad] = [k.endsWith('R') ? kp[0] - o.w - 8 : kp[0] + komsu.w + 8, koseKonum(F, k, o.w, o.h)[1] + 2];
+    else sonuc[ad] = [koseKonum(F, k, o.w, o.h)[0] + 4, k.startsWith('A') ? kp[1] - o.h - 8 : kp[1] + komsu.h + 8];
+  }
+  return sonuc;
+}
+
+// Haritanın altındaki şerit: lejant (gerekirse çok sütunlu, çerçevesiz), konum eki, ölçek (sağa yaslı)
+function bantYerlesim(d, adlar, L, f, ilceler, fs) {
+  const F = L.cerceve;
+  const x0 = L.kaynakX, maxX = L.W - 4, ara = 14;
+  const digerleri = [];
+  if (adlar.includes('inset')) digerleri.push(['inset', inset(d, Math.min(F.w * d.inset_gen, (maxX - x0) * 0.32), fs)]);
+  if (adlar.includes('olcek')) digerleri.push(['olcek', olcek(d, f, F, fs)]);
+  const ogeler = {}, yer = {};
+  if (adlar.includes('lejant')) {
+    const butce = maxX - x0 - digerleri.reduce((s, [, o]) => s + o.w + ara, 0);
+    let lj = lejant(d, ilceler, fs, { maxW: butce, serbest: true });
+    if (lj.w > butce) lj = lejant(d, ilceler, fs, { maxW: maxX - x0, serbest: true });
+    ogeler.lejant = lj;
+  }
+  for (const [ad, o] of digerleri) ogeler[ad] = o;
+  let x = x0, y = 0, satirH = 0;
+  for (const ad of ['lejant', 'inset', 'olcek']) {
+    const o = ogeler[ad];
+    if (!o) continue;
+    if (x > x0 && x + o.w > maxX) { x = x0; y += satirH + 8; satirH = 0; }
+    const ox = ad === 'olcek' ? Math.max(x, maxX - o.w) : x;
+    yer[ad] = [ox, y];
+    x = ox + o.w + ara;
+    satirH = Math.max(satirH, o.h);
+  }
+  return { h: y + satirH, ogeler, yer };
+}
+
+// İlçe adlarını çakışmadan yerleştir. Öncelik: elle taşınanlar, örneklenen ilçeler, büyük ilçeler.
+// Ad önce ilçenin temsil noktasına, olmazsa ilçe içinde kaydırılarak konur; örneklenen ilçenin adı yine sığmazsa
+// kılavuz çizgisiyle yakın boş bir yere taşınır, ötekiler gizlenir (rapor edilir).
+const ICERI_KAYMA = [[0, 0], [0, -0.6], [0, 0.6], [-0.55, 0], [0.55, 0], [-0.5, -0.55], [0.5, -0.55], [-0.5, 0.55], [0.5, 0.55], [0, -1.1], [0, 1.1], [-1, 0], [1, 0]];
+function ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui) {
+  const da = (s) => (ui ? ` ${s}` : '');
+  const mod = d.ogeler.ilce_adlari;
+  const sonuc = { kilavuz: [], etiketler: [], kutular: [], gizli: [], tasinan: [] };
+  if (mod === 'yok') return sonuc;
+  const cakisma = d.ogeler.cakisma !== false;
+  const boy = 6.6 * fs, satirH = boy * PT * 1.1;
+  const liste = [];
+  for (const c of ilceler) {
+    const e = d.ilceler[c.anahtar] || {};
+    const ornekli = !!e.tabaka;
+    if (mod === 'ornekli' && !ornekli) continue;
+    const ad = e.etiket || c.ad;
+    const satirlar = ad.split('\n');
+    const nVar = d.ogeler.n_etiketi && e.n !== undefined && e.n !== null && e.n !== '';
+    const topH = satirH * (satirlar.length + (nVar ? 1 : 0));
+    const w = Math.max(...satirlar.map((s) => genislik(s, boy * PT, ornekli)), nVar ? genislik(`n = ${e.n}`, boy * 0.9 * PT) : 0) + 2;
+    const alan = (c.kutu[2] - c.kutu[0]) * (c.kutu[3] - c.kutu[1]);
+    liste.push({ c, e, ornekli, satirlar, nVar, topH, w, oncelik: (e.konum ? 2e9 : 0) + (ornekli ? 1e9 : 0) + alan });
+  }
+  liste.sort((a, b) => b.oncelik - a.oncelik);
+  const yerlesen = [...engeller];
+  const m = 1;
+  const kutuAl = (x, y, it) => [x - it.w / 2, y - it.topH / 2, x + it.w / 2, y + it.topH / 2];
+  const serbest = (k) => k[0] >= F.x + m && k[2] <= F.x + F.w - m && k[1] >= F.y + m && k[3] <= F.y + F.h - m && !yerlesen.some((b) => kutuCakisir(k, b, 1));
+  for (const it of liste) {
+    const { c, e } = it;
+    const [px, py] = f(c.p[0], c.p[1]);
+    let x, y, tasindi = false;
+    if (e.konum) [x, y] = f(e.konum[0], e.konum[1]);
+    else if (!cakisma) [x, y] = [px, py];
+    else {
+      for (const [dx, dy] of ICERI_KAYMA) {
+        const cx = px + dx * it.w, cy = py + dy * it.topH;
+        if (!serbest(kutuAl(cx, cy, it))) continue;
+        if (dx || dy) { const ll = f.ters(cx, cy); if (!cokgenIcinde(ll[0], ll[1], c.g)) continue; }
+        [x, y] = [cx, cy];
+        break;
+      }
+      if (x === undefined && it.ornekli) {
+        const R0 = Math.max(it.w, it.topH);
+        dis: for (const kat of [0.9, 1.3, 1.8, 2.5, 3.4]) {
+          for (let a = 0; a < 16; a++) {
+            const t = (a / 16) * 2 * Math.PI - Math.PI / 2;
+            const cx = px + Math.cos(t) * R0 * kat, cy = py + Math.sin(t) * R0 * kat * 0.7;
+            if (serbest(kutuAl(cx, cy, it))) { [x, y] = [cx, cy]; tasindi = true; break dis; }
+          }
+        }
+      }
+      // seçili ilçenin adı gizlenmez: kullanıcı sürükleyip yerini belirleyebilsin
+      if (x === undefined && ui?.secili === c.anahtar) [x, y] = [px, py];
+      if (x === undefined) { sonuc.gizli.push(c.ad); continue; }
+    }
+    const kutu = kutuAl(x, y, it);
+    yerlesen.push(kutu);
+    sonuc.kutular.push(kutu);
+    if (tasindi) sonuc.tasinan.push(c.ad);
+    let ic = '';
+    let yy = -it.topH / 2 + satirH * 0.78;
+    for (const s of it.satirlar) {
+      ic += metin(0, yy, s, { boy, kalin: it.ornekli, renk: it.ornekli ? '#1a1a1a' : '#555', halo: true });
+      yy += satirH;
+    }
+    if (it.nVar) ic += metin(0, yy, `n = ${e.n}`, { boy: boy * 0.9, renk: '#1a1a1a', halo: true });
+    // kılavuz: ad ilçenin temsil noktasından uzaklaştıysa (elle ya da otomatik), çizgi adın kenarında biter
+    const dist = Math.hypot(px - x, py - y);
+    if ((e.konum || tasindi) && d.ogeler.kilavuz && dist > 16 * fs) {
+      const tw = it.w / 2 + 1, th = it.topH / 2 + 1;
+      const ux = (px - x) / dist, uy = (py - y) / dist;
+      const t = Math.min(tw / Math.abs(ux || 1e-9), th / Math.abs(uy || 1e-9));
+      sonuc.kilavuz.push(`<path d="M${r(px)} ${r(py)}L${r(x + ux * t)} ${r(y + uy * t)}" stroke="#444" stroke-width="0.6" fill="none"/><circle cx="${r(px)}" cy="${r(py)}" r="1.1" fill="#444"/>`);
+    }
+    sonuc.etiketler.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="etiket:${esc(c.anahtar)}" class="suruklenir"`)}>${ic}</g>`);
+  }
+  return sonuc;
 }
 
 // ---------- ana çizim ----------
 export function ciz(d, ui = null) {
-  const L = yerlesimHesapla(d);
-  const { W, H, cerceve: F } = L;
   const fs = d.yazi;
   const da = (s) => (ui ? ` ${s}` : '');
+  let L = yerlesimHesapla(d);
+
+  if (!L.kutu) {
+    const { W, H, cerceve: F } = L;
+    const o = [`<rect x="0" y="0" width="${r(W)}" height="${r(H)}" fill="#ffffff"/>`];
+    o.push(`<rect x="${r(F.x)}" y="${r(F.y)}" width="${r(F.w)}" height="${r(F.h)}" fill="${d.renk.arka}" stroke="#999" stroke-dasharray="4 3"/>`);
+    o.push(metin(W / 2, H / 2, 'Soldan bir il seçin', { boy: 10, renk: '#777' }));
+    return { svg: sar(o, W, H), W, H, f: null, L, rapor: { gizli: [], tasinan: [], bant: [] } };
+  }
+
+  const ilceler = seciliIlceler(d.iller);
+  // --- yüzen öğeler: önce boyutlar ve yer kararı; alta alınacak öğe varsa şerit için yer açılıp yerleşim yeniden hesaplanır ---
+  const boyutlar = (F, f) => {
+    const b = {};
+    if (d.lejant.acik) b.lejant = lejant(d, ilceler, fs);
+    if (d.ogeler.inset && !L.paneller) b.inset = inset(d, F.w * d.inset_gen, fs);
+    if (d.ogeler.olcek) b.olcek = olcek(d, f, F, fs);
+    if (d.ogeler.kuzey) b.kuzey = kuzey(fs);
+    return b;
+  };
+  let f = izdusum(L.kutu, L.cerceve, d.gorunum.pay, d.gorunum.ofset);
+  const { karar, dolu } = ogeKarar(d, L.cerceve, f, boyutlar(L.cerceve, f));
+  const bantAdlar = ['lejant', 'inset', 'olcek'].filter((a) => karar[a] === 'bant');
+  if (bantAdlar.length) {
+    const b0 = bantYerlesim(d, bantAdlar, L, f, ilceler, fs);
+    L = yerlesimHesapla(d, b0.h);
+    f = izdusum(L.kutu, L.cerceve, d.gorunum.pay, d.gorunum.ofset);
+  }
+  const { W, H, cerceve: F } = L;
+  const gor = f.gorunum;
+  const icOgeler = Object.fromEntries(Object.entries(boyutlar(F, f)).filter(([ad]) => karar[ad] !== 'bant'));
+  const icYer = icKonumlar(d, icOgeler, karar, dolu, F);
+  const bant = bantAdlar.length ? bantYerlesim(d, bantAdlar, L, f, ilceler, fs) : null;
+  // içerideki öğeler etiketler için engeldir
+  const engeller = Object.entries(icOgeler).map(([ad, o]) => [icYer[ad][0], icYer[ad][1], icYer[ad][0] + o.w, icYer[ad][1] + o.h]);
+
   const o = [];
   o.push(`<rect x="0" y="0" width="${r(W)}" height="${r(H)}" fill="#ffffff"/>`);
   o.push(`<defs><clipPath id="cerceve"><rect x="${r(F.x)}" y="${r(F.y)}" width="${r(F.w)}" height="${r(F.h)}"/></clipPath></defs>`);
-
-  if (!L.kutu) {
-    o.push(`<rect x="${r(F.x)}" y="${r(F.y)}" width="${r(F.w)}" height="${r(F.h)}" fill="${d.renk.arka}" stroke="#999" stroke-dasharray="4 3"/>`);
-    o.push(metin(W / 2, H / 2, 'Soldan bir il seçin', { boy: 10, renk: '#777' }));
-    return { svg: sar(o, W, H), W, H, f: null, L };
-  }
-
-  const f = izdusum(L.kutu, F, d.gorunum.pay, d.gorunum.ofset);
-  const gor = f.gorunum;
   const seciliKod = new Set(d.iller);
-  const ilceler = seciliIlceler(d.iller);
   const tabakaRenk = Object.fromEntries(d.tabakalar.map((t) => [t.ad, t.renk]));
 
   // --- harita gövdesi (çerçeveye kırpılmış) ---
@@ -169,13 +375,18 @@ export function ciz(d, ui = null) {
     for (let lat = Math.ceil(gor[1] / adimY) * adimY; lat <= gor[3]; lat += adimY) { const y = f(0, lat)[1]; g += `M${r(F.x)} ${r(y)}H${r(F.x + F.w)}`; }
     o.push(`<path d="${g}" stroke="#9a9a94" stroke-width="0.4" stroke-dasharray="2 2" fill="none" pointer-events="none"/>`);
   }
-  // komşu il adları
+  // ilçe adları önce yerleşir (komşu il adları onlardan kaçar), çizimde noktaların üstünde kalır
+  const etk = ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui);
+  // komşu il adları: içerideki öğelerin ya da ilçe adlarının altında kalacaksa yazılmaz
   if (d.ogeler.komsu_etiket) {
+    const dolular = [...engeller, ...etk.kutular];
     for (const il of VERI.iller) {
       if (seciliKod.has(il.kod)) continue;
       const k = d.komsu[il.ad] || {};
       if (k.gizli) continue;
       if (!k.konum && !kutularKesisir(il.bbox, gor)) continue;
+      const ad = il.ad.toLocaleUpperCase('tr');
+      const tw = genislik(ad, 6.4 * fs * PT);
       let x, y;
       if (k.konum) [x, y] = f(k.konum[0], k.konum[1]);
       else {
@@ -189,13 +400,14 @@ export function ciz(d, ui = null) {
           const am = alanMerkez(kirp);
           if (!en || am.alan > en.alan) en = am;
         }
-        const tw = genislik(il.ad.toLocaleUpperCase('tr'), 6.4 * fs * PT);
         if (!en || en.alan < tw * tw * 0.9) continue;
         const ll = f.ters(en.x, en.y);
         if (!cokgenIcinde(ll[0], ll[1], il.g)) continue;
         [x, y] = [en.x, en.y];
+        const th = 6.4 * fs * PT;
+        if (dolular.some((b) => kutuCakisir([x - tw / 2, y - th * 0.8, x + tw / 2, y + th * 0.3], b, 1))) continue;
       }
-      o.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="komsu:${esc(il.ad)}" class="suruklenir"`)}>${metin(0, 0, il.ad.toLocaleUpperCase('tr'), { boy: 6.4 * fs, renk: '#8a8a84', italik: false })}</g>`);
+      o.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="komsu:${esc(il.ad)}" class="suruklenir"`)}>${metin(0, 0, ad, { boy: 6.4 * fs, renk: '#8a8a84', italik: false })}</g>`);
     }
   }
   // örnekleme noktaları
@@ -208,46 +420,8 @@ export function ciz(d, ui = null) {
     o.push(ui ? `<g data-surukle="nokta:${i}" class="suruklenir nokta">${isr}</g>` : isr);
     if (d.ogeler.nokta_etiketi && p.ad) o.push(metin(x + s * 0.7, y + s * 0.3, p.ad, { boy: 5.4 * fs, hiza: 'start', halo: true }));
   });
-  // ilçe etiketleri
-  const mod = d.ogeler.ilce_adlari;
-  if (mod !== 'yok') {
-    const kilavuz = [], etiketler = [];
-    for (const c of ilceler) {
-      const e = d.ilceler[c.anahtar] || {};
-      const ornekli = !!e.tabaka;
-      if (mod === 'ornekli' && !ornekli) continue;
-      const p = e.konum || c.p;
-      const [x, y] = f(p[0], p[1]);
-      const ad = e.etiket || c.ad;
-      const nVar = d.ogeler.n_etiketi && e.n !== undefined && e.n !== null && e.n !== '';
-      const satirlar = ad.split('\n');
-      const boy = 6.6 * fs;
-      const satirH = boy * PT * 1.1;
-      const topH = satirH * (satirlar.length + (nVar ? 1 : 0));
-      let ic = '';
-      let yy = -topH / 2 + satirH * 0.78;
-      for (const s of satirlar) {
-        ic += metin(0, yy, s, { boy, kalin: ornekli, renk: ornekli ? '#1a1a1a' : '#555', halo: true });
-        yy += satirH;
-      }
-      if (nVar) ic += metin(0, yy, `n = ${e.n}`, { boy: boy * 0.9, renk: '#1a1a1a', halo: true });
-      if (e.konum && d.ogeler.kilavuz) {
-        const [px, py] = f(c.p[0], c.p[1]);
-        const dist = Math.hypot(px - x, py - y);
-        if (dist > 16 * fs) {
-          // çizgi etiketin kenarında bitsin
-          const tw = Math.max(...satirlar.map((s) => genislik(s, boy * PT, ornekli))) / 2 + 2;
-          const th = topH / 2 + 1;
-          const ux = (px - x) / dist, uy = (py - y) / dist;
-          const t = Math.min(tw / Math.abs(ux || 1e-9), th / Math.abs(uy || 1e-9));
-          kilavuz.push(`<path d="M${r(px)} ${r(py)}L${r(x + ux * t)} ${r(y + uy * t)}" stroke="#444" stroke-width="0.6" fill="none"/><circle cx="${r(px)}" cy="${r(py)}" r="1.1" fill="#444"/>`);
-        }
-      }
-      etiketler.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="etiket:${esc(c.anahtar)}" class="suruklenir"`)}>${ic}</g>`);
-    }
-    o.push(`<g pointer-events="none">${kilavuz.join('')}</g>`);
-    o.push(etiketler.join(''));
-  }
+  o.push(`<g pointer-events="none">${etk.kilavuz.join('')}</g>`);
+  o.push(etk.etiketler.join(''));
   o.push('</g>');
 
   // çerçeve
@@ -255,95 +429,39 @@ export function ciz(d, ui = null) {
   // koordinat çentikleri
   if (d.ogeler.koordinat) {
     let cent = '';
-    const etk = [];
+    const yazi = [];
     for (let lon = Math.ceil(gor[0] / adimX - 1e-9) * adimX; lon <= gor[2] + 1e-9; lon += adimX) {
       const x = f(lon, 0)[0];
       if (x < F.x + 2 || x > F.x + F.w - 2) continue;
       cent += `M${r(x)} ${r(F.y + F.h)}v3M${r(x)} ${r(F.y)}v-3`;
-      etk.push(metin(x, F.y + F.h + 4 + 6 * PT * fs, dms(lon, 'lon'), { boy: 6 * fs, renk: '#333' }));
+      yazi.push(metin(x, F.y + F.h + 4 + 6 * PT * fs, dms(lon, 'lon'), { boy: 6 * fs, renk: '#333' }));
     }
     for (let lat = Math.ceil(gor[1] / adimY - 1e-9) * adimY; lat <= gor[3] + 1e-9; lat += adimY) {
       const y = f(0, lat)[1];
       if (y < F.y + 2 || y > F.y + F.h - 2) continue;
       cent += `M${r(F.x)} ${r(y)}h-3M${r(F.x + F.w)} ${r(y)}h3`;
-      etk.push(metin(F.x - 5, y + 2.2 * fs, dms(lat, 'lat'), { boy: 6 * fs, renk: '#333', hiza: 'end' }));
+      yazi.push(metin(F.x - 5, y + 2.2 * fs, dms(lat, 'lat'), { boy: 6 * fs, renk: '#333', hiza: 'end' }));
     }
-    o.push(`<path d="${cent}" stroke="#333" stroke-width="0.6" fill="none"/>`, ...etk);
+    o.push(`<path d="${cent}" stroke="#333" stroke-width="0.6" fill="none"/>`, ...yazi);
   }
 
   // --- yüzen öğeler ---
-  const ogeler = {};
-  if (d.lejant.acik) ogeler.lejant = lejant(d, ilceler, fs);
-  if (d.ogeler.inset && !L.paneller) ogeler.inset = inset(d, F.w * d.inset_gen, fs);
-  if (d.ogeler.olcek) ogeler.olcek = olcek(d, f, F, fs);
-  if (d.ogeler.kuzey) ogeler.kuzey = kuzey(fs);
-  const konum = yuzenYerlestir(d, ogeler, F, f);
   for (const ad of ['inset', 'lejant', 'olcek', 'kuzey']) {
-    if (!ogeler[ad]) continue;
-    const [x, y] = konum[ad];
-    o.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="oge:${ad}" class="suruklenir"`)}>${ogeler[ad].svg}</g>`);
+    if (!icOgeler[ad]) continue;
+    const [x, y] = icYer[ad];
+    o.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="oge:${ad}" class="suruklenir"`)}>${icOgeler[ad].svg}</g>`);
+  }
+  if (bant) {
+    for (const [ad, oge] of Object.entries(bant.ogeler)) {
+      const [x, y] = bant.yer[ad];
+      o.push(`<g transform="translate(${r(x)},${r(L.bantY + y)})"${da('data-bant="1"')}>${oge.svg}</g>`);
+    }
   }
   if (L.paneller) o.push(buyutecPanelleri(d, L, gor, fs));
   const kaynak = kaynakSatirlari(kaynakMetni(d, !!L.paneller || !!yabanciYol), W - L.kaynakX - 4, fs);
-  const kx = L.kaynakX;
-  kaynak.forEach((s, i) => o.push(metin(kx, L.kaynakY - (kaynak.length - 1 - i) * KAYNAK_SATIR_H * fs, s, { boy: 5.8 * fs, renk: '#555', hiza: 'start' })));
+  kaynak.forEach((s, i) => o.push(metin(L.kaynakX, L.kaynakY - (kaynak.length - 1 - i) * KAYNAK_SATIR_H * fs, s, { boy: 5.8 * fs, renk: '#555', hiza: 'start' })));
 
-  return { svg: sar(o, W, H), W, H, f, L };
-}
-
-// Elle taşınmamış öğeleri köşelere yerleştir: lejant ve konum eki çalışma alanını en az örten köşeye,
-// kuzey oku boş bir üst köşeye, ölçek boş bir alt köşeye (doluysa komşu öğenin yanına).
-function yuzenYerlestir(d, ogeler, F, f) {
-  const pad = 6;
-  const kose = (ad, w, h) => ({
-    UL: [F.x + pad, F.y + pad], UR: [F.x + F.w - w - pad, F.y + pad],
-    AL: [F.x + pad, F.y + F.h - h - pad], AR: [F.x + F.w - w - pad, F.y + F.h - h - pad],
-  }[ad]);
-  const alan = d.iller.map((k) => VERI.ilKod[k].g);
-  const doluluk = (x, y, w, h) => {
-    let ic = 0, n = 0;
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-      const ll = f.ters(x + ((i + 0.5) / 8) * w, y + ((j + 0.5) / 8) * h);
-      if (alan.some((g) => cokgenIcinde(ll[0], ll[1], g))) ic++;
-      n++;
-    }
-    return ic / n;
-  };
-  const sonuc = {}, dolu = {};
-  // elle konmuş öğeler: bulunduğu köşeyi doldurur
-  for (const [ad, o] of Object.entries(ogeler)) {
-    const p = d.yerlesim[ad];
-    if (!p) continue;
-    const x = F.x + p[0] * F.w, y = F.y + p[1] * F.h;
-    sonuc[ad] = [x, y];
-    const k = (y + o.h / 2 < F.y + F.h / 2 ? 'U' : 'A') + (x + o.w / 2 < F.x + F.w / 2 ? 'L' : 'R');
-    dolu[k] = ad;
-  }
-  for (const [ad, sira] of [['lejant', ['UL', 'UR', 'AL', 'AR']], ['inset', ['AR', 'AL', 'UR', 'UL']]]) {
-    const o = ogeler[ad];
-    if (!o || sonuc[ad]) continue;
-    let en = null;
-    for (const k of sira) {
-      if (dolu[k]) continue;
-      const [x, y] = kose(k, o.w, o.h);
-      const s = doluluk(x, y, o.w, o.h) + sira.indexOf(k) * 0.01;
-      if (!en || s < en.s) en = { k, s, p: [x, y] };
-    }
-    if (en) { sonuc[ad] = en.p; dolu[en.k] = ad; }
-    else sonuc[ad] = kose(sira[0], o.w, o.h);
-  }
-  const yanina = (ad, tercih, yon) => {
-    const o = ogeler[ad];
-    if (!o || sonuc[ad]) return;
-    const bos = tercih.find((k) => !dolu[k]);
-    if (bos) { const [x, y] = kose(bos, o.w, o.h); sonuc[ad] = [x + (bos.endsWith('L') ? 4 : -4), y + (bos.startsWith('U') ? 2 : 0)]; dolu[bos] = ad; return; }
-    const k = tercih[0], komsu = ogeler[dolu[k]], kp = sonuc[dolu[k]];
-    if (yon === 'yatay') sonuc[ad] = [k.endsWith('R') ? kp[0] - o.w - 8 : kp[0] + komsu.w + 8, kose(k, o.w, o.h)[1] + 2];
-    else sonuc[ad] = [kose(k, o.w, o.h)[0] + 4, k.startsWith('A') ? kp[1] - o.h - 8 : kp[1] + komsu.h + 8];
-  };
-  yanina('kuzey', ['UR', 'UL'], 'yatay');
-  yanina('olcek', ['AL', 'AR'], 'dikey');
-  return sonuc;
+  return { svg: sar(o, W, H), W, H, f, L, rapor: { gizli: etk.gizli, tasinan: etk.tasinan, bant: bantAdlar } };
 }
 
 const KAYNAK_SATIR_H = 5.8 * PT * 1.25;
@@ -411,7 +529,7 @@ function buyutecPanelleri(d, L, gor, fs) {
   o.push(`<path d="${il}" fill="${d.renk.komsu}" stroke="#ffffff" stroke-width="0.35" stroke-linejoin="round"/>`);
   o.push(`<path d="${secili}" fill="${VURGU}" stroke="#ffffff" stroke-width="0.35" stroke-linejoin="round"/>`);
   o.push(`<path d="${yol(VERI.ulke, fb, 1)}" fill="none" stroke="#7d7d77" stroke-width="0.5" stroke-linejoin="round"/>`);
-  if (d.ogeler.deniz_adlari) {
+  if (d.ogeler.deniz_adlari && b.w >= 150) {   // panel çok darsa deniz adları kenardan taşar
     const dz = (lon, lat, t) => { const [x, y] = fb(lon, lat); return metin(x, y, t, { boy: 5.6 * fs, italik: true, renk: '#4f6f8f' }); };
     o.push(dz(31.4, 41.95, 'Karadeniz'), dz(30.9, 35.8, 'Akdeniz'), dz(25.85, 39.55, 'Ege'));
   }
@@ -440,7 +558,8 @@ function sar(o, W, H) {
 }
 
 // ---------- lejant ----------
-function lejant(d, ilceler, fs) {
+// serbest: haritanın altındaki şeritte çerçevesiz, maxW'ye sığacak kadar sütunlu
+function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
   const boy = 6.6 * fs, px = boy * PT;
   const satirH = px * 1.55;
   const kutuW = px * 1.6, kutuH = px * 0.95;
@@ -472,24 +591,32 @@ function lejant(d, ilceler, fs) {
     else for (const [rk, adlar] of renkIller) satirlar.push({ tip: 'cizgi', w: 1.2, renk: rk, ad: `İl sınırı (${adlar.join(', ')})` });
     satirlar.push({ tip: 'cizgi', w: 0.5, renk: d.renk.ilce_sinir, ad: 'İlçe sınırı' });
   }
-  const pad = 5;
+  const pad = serbest ? 0 : 5;
   const baslikPx = px * 1.04;
   const baslikW = d.lejant.baslik ? genislik(d.lejant.baslik, baslikPx, true) : 0;
-  const satirW = Math.max(0, ...satirlar.map((s) => genislik(s.ad, px))) + kutuW + 5;
-  const w = Math.max(baslikW, satirW) + pad * 2;
-  let y = pad;
-  const o = [];
-  if (d.lejant.baslik) { o.push(metin(pad, y + baslikPx * 0.8, d.lejant.baslik, { boy: boy * 1.04, kalin: true, hiza: 'start', renk: '#1a1a1a' })); y += baslikPx * 1.5; }
-  for (const s of satirlar) {
-    const cy = y + satirH / 2 - 1;
-    if (s.tip === 'kutu') o.push(`<rect x="${r(pad)}" y="${r(cy - kutuH / 2)}" width="${r(kutuW)}" height="${r(kutuH)}" fill="${s.renk}" stroke="#8a8a8a" stroke-width="0.5"/>`);
-    else if (s.tip === 'nokta') o.push(isaret(s.g.sekil, pad + kutuW / 2, cy, s.g.boyut * PT, s.g.renk, s.g.kontur || '#ffffff', 0.6));
-    else o.push(`<path d="M${r(pad)} ${r(cy)}h${r(kutuW)}" stroke="${s.renk}" stroke-width="${s.w}"/>`);
-    o.push(metin(pad + kutuW + 5, cy + px * 0.36, s.ad, { boy, hiza: 'start', renk: '#1a1a1a' }));
-    y += satirH;
+  const sutunW = Math.max(0, ...satirlar.map((s) => genislik(s.ad, px))) + kutuW + 5;
+  const sutunAra = 14;
+  let ns = 1;
+  if (serbest && satirlar.length > 1) {
+    ns = Math.max(1, Math.min(satirlar.length, Math.floor((maxW + sutunAra) / (sutunW + sutunAra))));
+    ns = Math.ceil(satirlar.length / Math.ceil(satirlar.length / ns));   // sütunlar dengeli dolsun
   }
-  const h = y + pad - 2;
-  return { w, h, svg: `<rect x="0" y="0" width="${r(w)}" height="${r(h)}" fill="#ffffff" fill-opacity="0.94" stroke="#9a9a94" stroke-width="0.6"/>${o.join('')}` };
+  const nr = Math.ceil(satirlar.length / ns);
+  const w = Math.max(baslikW, ns * sutunW + (ns - 1) * sutunAra) + pad * 2;
+  let y0 = pad;
+  const o = [];
+  if (d.lejant.baslik) { o.push(metin(pad, y0 + baslikPx * 0.8, d.lejant.baslik, { boy: boy * 1.04, kalin: true, hiza: 'start', renk: '#1a1a1a' })); y0 += baslikPx * 1.5; }
+  satirlar.forEach((s, i) => {
+    const x = pad + Math.floor(i / nr) * (sutunW + sutunAra);
+    const cy = y0 + (i % nr) * satirH + satirH / 2 - 1;
+    if (s.tip === 'kutu') o.push(`<rect x="${r(x)}" y="${r(cy - kutuH / 2)}" width="${r(kutuW)}" height="${r(kutuH)}" fill="${s.renk}" stroke="#8a8a8a" stroke-width="0.5"/>`);
+    else if (s.tip === 'nokta') o.push(isaret(s.g.sekil, x + kutuW / 2, cy, s.g.boyut * PT, s.g.renk, s.g.kontur || '#ffffff', 0.6));
+    else o.push(`<path d="M${r(x)} ${r(cy)}h${r(kutuW)}" stroke="${s.renk}" stroke-width="${s.w}"/>`);
+    o.push(metin(x + kutuW + 5, cy + px * 0.36, s.ad, { boy, hiza: 'start', renk: '#1a1a1a' }));
+  });
+  const h = y0 + nr * satirH + (serbest ? 0 : pad - 2);
+  const zemin = serbest ? '' : `<rect x="0" y="0" width="${r(w)}" height="${r(h)}" fill="#ffffff" fill-opacity="0.94" stroke="#9a9a94" stroke-width="0.6"/>`;
+  return { w, h, svg: zemin + o.join('') };
 }
 
 export function ilSinirRengi(d, kod) {
@@ -524,21 +651,25 @@ function inset(d, w, fs) {
 // ---------- ölçek çubuğu ----------
 const GUZEL_KM = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
 function olcek(d, f, F, fs) {
+  const boy = 6 * fs, px = boy * PT;
+  const fmt = (v) => (Number.isInteger(v) ? String(v) : String(v).replace('.', ','));
+  // çubuğun yarısı, orta ve uç sayılarının yan yana sığacağı kadar uzun olmalı
+  const sigar = (v) => (v * f.kmPx) / 2 >= (genislik(fmt(v / 2), px) + genislik(fmt(v), px)) / 2 + 4;
   let km = d.ogeler.olcek_km;
   if (!km) {
     const hedef = (F.w * 0.2) / f.kmPx;
-    km = GUZEL_KM.reduce((a, b) => (Math.abs(b - hedef) < Math.abs(a - hedef) ? b : a));
+    const adaylar = GUZEL_KM.filter(sigar);
+    km = (adaylar.length ? adaylar : GUZEL_KM).reduce((a, b) => (Math.abs(b - hedef) < Math.abs(a - hedef) ? b : a));
   }
   const L = km * f.kmPx;
-  const boy = 6 * fs, px = boy * PT;
+  const ortaYaz = sigar(km);
   const bh = 3.2;
   const top = px + 2;
   let s = '';
   const parca = 4;
   for (let i = 0; i < parca; i++) s += `<rect x="${r((L * i) / parca)}" y="${r(top)}" width="${r(L / parca)}" height="${bh}" fill="${i % 2 ? '#ffffff' : '#222'}" stroke="#222" stroke-width="0.5"/>`;
-  const fmt = (v) => (Number.isInteger(v) ? String(v) : String(v).replace('.', ','));
   s += metin(0, px, '0', { boy, renk: '#222' });
-  s += metin(L / 2, px, fmt(km / 2), { boy, renk: '#222' });
+  if (ortaYaz) s += metin(L / 2, px, fmt(km / 2), { boy, renk: '#222' });
   s += metin(L, px, fmt(km), { boy, renk: '#222' });
   s += metin(L + genislik(fmt(km), px) / 2 + 3, top + bh, 'km', { boy, renk: '#222', hiza: 'start' });
   return { w: L + 20, h: top + bh + 1, svg: s };

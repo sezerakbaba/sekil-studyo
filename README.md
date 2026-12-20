@@ -15,8 +15,12 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
   derece-dakika-saniye okunur, UTM gibi metre değerleri reddedilir, enlem/boylam yer değiştirmişse düzeltir) ya da **Nokta ekle** moduyla tıkla. Gruplara renk/şekil/boyut;
   “n’yi noktalardan say” her ilçedeki nokta sayısını n’ye yazar.
 - **Seç / taşı** modunda ilçe etiketleri, komşu il adları, lejant, Türkiye konum eki, ölçek, kuzey oku ve noktalar sürüklenir;
-  boş yeri sürükleyince harita kayar. Çift tıklama öğeyi varsayılan yerine döndürür. Taşınmamış lejant ve konum eki
-  çalışma alanını en az örten köşeye kendiliğinden yerleşir.
+  boş yeri sürükleyince harita kayar. Çift tıklama öğeyi varsayılan yerine döndürür.
+- Yerleşim motoru: taşınmamış lejant, konum eki ve ölçek çalışma alanını en az örten köşeye konur; hiçbir köşe boş
+  değilse haritanın altındaki şeride alınır (lejant gerekirse çok sütunlu). "Haritanın içinde / altında" da seçilebilir.
+  İlçe adları çakışmaz: önce elle taşınanlar, sonra örneklenen ve büyük ilçeler yerleşir; ad ilçe içinde kaydırılır,
+  örneklenen ilçenin adı sığmazsa kılavuzla yakın boş yere taşınır, ötekiler gizlenip durum çubuğunda bildirilir.
+  Komşu il adları öğelerin ve ilçe adlarının altında kalacaksa yazılmaz.
 - Koordinat çentikleri (30°30′ D), isteğe bağlı ızgara, kaynak satırı, yazı ölçeği.
 - **Düzen:** tek harita + Türkiye konum eki ya da **büyüteç**: (a) dünya (Equal Earth, eşit alanlı) → (b) Türkiye il
   haritası (komşu ülkeler, deniz adları) → (c) çalışma alanı; paneller arası kesikli bağlantı çizgileri otomatik, alt alta

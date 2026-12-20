@@ -16,6 +16,9 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
   boş yeri sürükleyince harita kayar. Çift tıklama öğeyi varsayılan yerine döndürür. Taşınmamış lejant ve konum eki
   çalışma alanını en az örten köşeye kendiliğinden yerleşir.
 - Koordinat çentikleri (30°30′ D), isteğe bağlı ızgara, kaynak satırı, yazı ölçeği.
+- **Düzen:** tek harita + Türkiye konum eki ya da **büyüteç**: (a) dünya (Equal Earth, eşit alanlı) → (b) Türkiye il
+  haritası (komşu ülkeler, deniz adları) → (c) çalışma alanı; paneller arası kesikli bağlantı çizgileri otomatik, alt alta
+  ya da yan yana; panel harfleri a/b/c, A/B/C ya da yok. Deniz ve komşu ülkeler ana haritada da gösterilir (Natural Earth).
 - Çıktı: **SVG** (düzenlenebilir, yazılar gerçek metin), **PNG 300/600 dpi** (dpi bilgisi gömülü; Word doğru cm’de açar),
   **PDF** (yazdırma penceresinde “PDF olarak kaydet” → vektör), **ayar .json**.
 - Geri al (Ctrl+Z, 60 adım); durum tarayıcıda (localStorage) saklanır.
@@ -28,24 +31,25 @@ bloğu editörün tam durumudur (öğe konumları, gruplar vb.). Henüz eklenmey
 
 ## Yerelde çalıştırma
 ```
-python -m http.server 5178 --bind 127.0.0.1
+python tools/sunucu.py 5178
 ```
 ve http://127.0.0.1:5178 (modüller `file://` ile açılmaz).
 
 ## Vercel’e yayınlama
-Derleme adımı yok, kök klasör olduğu gibi yayınlanır (`.vercelignore`: `ham/`, `tools/`).
+Yerelde `tools/sunucu.py` önbelleği kapatır (değişen JS hemen yüklenir). Derleme adımı yok, kök klasör olduğu gibi yayınlanır (`.vercelignore`: `ham/`, `tools/`).
 - Komut satırı: `npx vercel` (ilk sefer giriş ister) → önizleme; `npx vercel --prod` → yayın.
 - Ya da depoyu GitHub’a koyup Vercel’de “Import Project”, Framework: **Other**, Build Command boş, Output: kök.
 `vercel.json` sınır verisini bir hafta önbelleğe alır.
 
 ## Sınır verisini yeniden üretme
+HDX'ten `tur_admin_boundaries.geojson.zip` dosyasını indirip `ham/codab2025/` içine açın
+(https://data.humdata.org/dataset/cod-ab-tur), sonra:
 ```
-python -I <skill>/scripts/veri_indir.py sinir ham TUR
-python -I tools/hazirla_veri.py ham veri
+python -I tools/hazirla_veri.py ham/codab2025 veri
 ```
-İlçeler `shapely.coverage_simplify` ile tek örtü olarak sadeleştirilir (komşu ilçelerin ortak kenarı aynı kalır, ~110 m tolerans);
+Neden COD-AB: OSM/geoBoundaries ilçe sınırları COD-AB'den medyan 0,37 km, %5 noktada 3 km'den fazla sapıyor (ayrıntı `GELISTIRME-PLANI.md` 5b). İlçeler `shapely.coverage_simplify` ile tek örtü olarak sadeleştirilir (komşu ilçelerin ortak kenarı aynı kalır, ~110 m tolerans);
 il sınırı ilçelerin birleşimidir. `veri/iller.json` ≈1,4 MB (81 il + kaba sınırlar), `veri/il/*.json` il başına 15–110 kB;
-Vercel gzip ile gönderir. Kaynak: geoBoundaries gbOpen, Türkiye için OpenStreetMap (ODbL) — kaynak satırı varsayılan olarak şekilde.
+Vercel gzip ile gönderir. Kaynak: COD-AB Türkiye (Harita Genel Komutanlığı, OCHA/HDX `cod-ab-tur`, CC BY-IGO) — kaynak satırı varsayılan olarak şekilde. İlçe adlarının doğru Türkçe yazımı `tools/ilce_adlari.csv`'de (p-kod → ad).
 
 ## Dosyalar
 | Yol | |
@@ -56,7 +60,7 @@ Vercel gzip ile gönderir. Kaynak: geoBoundaries gbOpen, Türkiye için OpenStre
 | `js/durum.js` | varsayılanlar, ayar dosyası okuma/yazma |
 | `js/uygulama.js` | panel, fare modları, sürükleme, geri al, kurgusal örnek |
 | `js/disa.js`, `js/csv.js` | SVG/PNG(pHYs)/PDF/JSON; CSV okuyucu |
-| `tools/hazirla_veri.py` | geoBoundaries → site verisi |
+| `tools/hazirla_veri.py`, `tools/ilce_adlari.csv` | COD-AB → site verisi; gözden geçirilmiş ilçe adları |
 
 ## Sıradakiler (öneri)
 1. Ortak `tema.json` (renk çiftleri, yazı boyutları) → site ve iki skill aynı stili okusun.
@@ -64,5 +68,5 @@ Vercel gzip ile gönderir. Kaynak: geoBoundaries gbOpen, Türkiye için OpenStre
 3. Haritaya ikon (NIH BioArt inek/buzağı, Bioicons) yerleştirme; grafik özet ve yöntem şeması sayfaları (`svg_cizim` öğeleri JS’ye).
 
 ## Lisans
-Yazılım: MIT (`LICENSE`). Sınır verisi (`veri/`): ODbL 1.0, © OpenStreetMap katkıcıları — ayrıntı `veri/LISANS.md`.
+Yazılım: MIT (`LICENSE`). Sınır verisi (`veri/`): CC BY-IGO 3.0, Harita Genel Komutanlığı / OCHA — ayrıntı `veri/LISANS.md`.
 Geliştirme planı ve dergi uyumu araştırması: `GELISTIRME-PLANI.md`.

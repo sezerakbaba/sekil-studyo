@@ -18,6 +18,8 @@ export function varsayilan() {
     surum: SURUM,
     iller: [],
     boyut: { gen: 16.5, yuk: 14, oto: true },
+    duzen: 'tek',            // tek | buyutec_dikey | buyutec_yatay
+    panel_harfi: 'kucuk',    // kucuk (a,b,c) | buyuk (A,B,C) | yok
     gorunum: { pay: 0.06, ofset: [0, 0] },
     tabakalar: [
       { ad: 'Yüksek risk', renk: '#b2182b' },
@@ -32,20 +34,26 @@ export function varsayilan() {
     lejant: { acik: true, baslik: 'Örnekleme tabakası (n = örnek sayısı)', bos: 'Örnekleme yapılmayan ilçe', n: true, sinirlar: true },
     ogeler: {
       olcek: true, olcek_km: null, kuzey: true, inset: true, inset_baslik: 'TÜRKİYE', koordinat: true, izgara: false,
-      komsu_etiket: true, ilce_adlari: 'hepsi', n_etiketi: true, kilavuz: true, nokta_etiketi: false,
+      komsu_etiket: true, ilce_adlari: 'hepsi', n_etiketi: true, kilavuz: true, nokta_etiketi: false, deniz_adlari: true,
     },
     yerlesim: { lejant: null, olcek: null, kuzey: null, inset: null },
     inset_gen: 0.27,
     yazi: 1,
-    renk: { arka: '#f4f4f2', komsu: '#e9e9e6', bos: '#ffffff' },
-    kaynak: 'İl/ilçe sınırları: geoBoundaries (© OpenStreetMap katkıcıları, ODbL).',
+    renk: { arka: '#dfe8ef', komsu: '#e9e9e6', bos: '#ffffff', yabanci: '#d9d8d2' },
+    kaynak: 'İl/ilçe sınırları: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO).',
   };
 }
 
 // eksik alanları varsayılanla tamamla (eski kayıtlar bozulmasın)
+const ESKI_KAYNAK = 'İl/ilçe sınırları: geoBoundaries (© OpenStreetMap katkıcıları, ODbL).';
+
 export function tamamla(d) {
   const v = varsayilan();
   const out = { ...v, ...d };
+  // v0.1 varsayılan kaynak satırı (OSM sınırları) yeni veriye göre güncellenir; kullanıcının kendi metni korunur
+  if (typeof out.kaynak === 'string' && out.kaynak.includes(ESKI_KAYNAK)) out.kaynak = out.kaynak.replace(ESKI_KAYNAK, v.kaynak);
+  // v0.1'in gri zemini (deniz ayrımı yoktu) yeni deniz rengine geçer
+  if (d.renk?.arka === '#f4f4f2') out.renk.arka = v.renk.arka;
   for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk']) out[k] = { ...v[k], ...(d[k] || {}) };
   return out;
 }
@@ -130,7 +138,9 @@ export async function ayarOku(obj) {
   if (obj.olcek_km !== undefined) d.ogeler.olcek_km = obj.olcek_km;
   if (obj.inset !== undefined) d.ogeler.inset = !!obj.inset;
   if (obj.komsu_etiket !== undefined) d.ogeler.komsu_etiket = !!obj.komsu_etiket;
-  if (obj.kaynak) d.kaynak = obj.kaynak;
+  if (obj.kaynak && /geoBoundaries|OpenStreetMap/i.test(obj.kaynak)) {
+    uyarilar.push('Ayardaki kaynak satırı OSM/geoBoundaries sınırlarını anıyordu; editör COD-AB (HGK) sınırlarını kullandığı için kaynak satırı buna göre değiştirildi.');
+  } else if (obj.kaynak) d.kaynak = obj.kaynak;
   if (obj.su) uyarilar.push('Göl/sulak alan katmanı bu editörde yok; "su" alanı yok sayıldı.');
   if (obj.nokta_csv) uyarilar.push('nokta_csv dosyası okunmadı; noktaları "CSV yükle" ile ekleyin.');
   return { durum: d, uyarilar };

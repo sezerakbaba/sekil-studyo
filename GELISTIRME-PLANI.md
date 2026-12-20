@@ -177,6 +177,76 @@ Hakemler ve R kullanan araştırmacılar için harita ayarından **çalıştır�
 kanıtıdır ve kullanıcının R iş akışıyla (ggplot2, tez analizleri) birleşir. Betik dışa aktarılan bir metin olduğu için
 GPL sorunu yaratmaz: tmap'in koduna değil, API'sine dayanır. Yer: **v0.5**.
 
+## 5b. Mevcut R skill'i: calisma-alani-haritasi (v2) — 2026-12-20 denemesi
+
+**Ne:** R + ggplot2/sf betiği (`calisma-alani-haritasi/`), Claude skill'i. Üç panelli şekil üretiyor: (a) dünya haritası
+(Robinson projeksiyonu), (b) Türkiye il haritası, (c) seçili illerin ilçeleri ve noktalar. Paneller arasında kesikli
+büyüteç çizgileri var. Çıktılar: PNG/PDF/SVG, TR/EN otomatik şekil altyazısı, il × kategori sayım tablosu ve koordinat
+denetim raporu (noktanın düştüğü il/ilçe, kayıtlı il/ilçeyle karşılaştırılıyor). Bu PC'de R 4.2.2 ile çalıştı: paketler
+CRAN'dan ikili olarak kuruldu, yeni R gerekmedi. Bir harita yaklaşık 50 saniyede çıkıyor.
+
+**Denemeler:** (1) Sivas–Tokat yalnız sınır, yatay yerleşim, 330 × 163 mm. (2) Burdur–Isparta, 37 kurgusal nokta
+(qPCR sonucu + tür), İngilizce, 174 mm dikey yerleşim.
+
+**Güçlü yanları (Şekil Stüdyosu'na alınacak):**
+- Dünya → Türkiye → il büyüteç düzeni. Panel konumlarından otomatik hesaplanan bağlantı çizgileri.
+- **Koordinat denetimi:** nokta hangi il/ilçe poligonuna düşüyor, kayıtlı il/ilçeyle uyuşuyor mu, seçili illerin dışında mı.
+  Sonuç `_kontrol.csv`'ye yazılıyor. Saha verisindeki koordinat hatalarını yakalar; çok değerli.
+- **Otomatik şekil altyazısı (TR/EN)**, içinde n, kategori dağılımı ve sınır kaynağı.
+- il × kategori özet tablosu (makaledeki Tablo 1 için hazır).
+- Kategori (renk) + sembol (şekil) + seçili örnek etiketleri (çakışmayı önleyen ggrepel ile).
+- Deniz katmanı ve deniz adları (Karadeniz, Akdeniz, Ege), komşu ülkeler (Natural Earth).
+- Bölge seçimi (7 coğrafi bölge), 81 ilin doğru Türkçe yazımı.
+
+**Sorunları:**
+- **Veri lisansı (kritik):** Kullanılan `cod-ab-tur-rimwge` (2023) HDX'te "Shared by the General Command of Mapping for
+  **humanitarian use only**" diye işaretli. Açık lisans değil: bilimsel dergide yayına ve herkese açık depoda dağıtıma
+  uygun görünmüyor. Aynı kaynağın yeni sürümü **`cod-ab-tur` (2025, CC BY-IGO)** atıf lisanslı; ona geçilmeli. Bu yüzden
+  `calisma-alani-haritasi/veri/` ve zip dosyası `.gitignore`'a eklendi, GitHub'a gönderilmeyecek.
+- Varsayılan renkler yeşil/kırmızı (Negatif/Pozitif). Renk körlüğünde ayırt edilemiyor; Nature'ın açıkça uyardığı durum.
+- Boyut: 174 mm genişlikte dikey yerleşim 251 mm yükseklik veriyor. Nature'ın 170 mm sınırını aşıyor; Elsevier'de de tam sayfa.
+- Çakışmalar: ilçe adı nokta ve etiketlerin altında kalıyor (Çeltikçi, Çavdır); kenarda kesilen yazı ("egean");
+  büyüteç çizgileri b panelindeki ölçek çubuğunu ve deniz adlarını kesiyor; "TÜRKİYE" etiketi kutunun üstüne biniyor.
+- İngilizcede "Merkez" yerine "Central" yazılıyor; dergilerde yer adı olarak "Merkez" kalması daha doğru.
+  Veri değerleri (Koyun/Sığır) çevrilmiyor.
+- Koordinat etiketleri Türkçe şekilde de "38.5°N" (nokta ve N).
+- SVG 22 MB, çünkü dünya ve tam çözünürlüklü sınırlar sadeleştirilmeden yazılıyor.
+- Sabit ggplot düzeni: etiketi elle taşımak mümkün değil.
+
+**Sınır verileri birbirini tutmuyor:** OSM (geoBoundaries) ilçe sınırlarına göre üretilen 36 noktanın 6'sı COD-AB'de başka
+ilçeye, 1'i başka ile (Burdur → Denizli/Acıpayam) düştü. İki verinin tüm Türkiye'de karşılaştırması aşağıda.
+COD-AB'nin kaynağı Harita Genel Komutanlığı (resmî ulusal haritacılık kurumu); OSM gönüllü katkı.
+Tüm Türkiye karşılaştırması (973 ilçe, Lambert konik projeksiyonda):
+- **İlçe örtüşmesi (IoU):** medyan 0,86. 223 ilçede 0,80'in, 745 ilçede 0,90'ın altında. En kötüsü Sultanhanı (0,08):
+  OSM'de ayrı ilçe olarak yok.
+- **İlçe sınırı uzaklığı (COD → OSM):** medyan 0,37 km, p90 2,1 km, p95 3,2 km, p99 5,6 km. Sınır noktalarının
+  %24'ü 1 km'den uzak.
+- **Ülke dış sınırı (kıyı + kara):** medyan 0,11 km, p99 0,53 km; iki veri uyumlu.
+- **Üst üste çizim (Burdur–Isparta):** OSM ilçe sınırları birçok yerde düz çizgi ve yumuşak yaylar halinde, yani kabaca
+  çizilmiş. COD-AB (HGK) ise sırt ve dere gibi arazi ayrıntılarını izliyor.
+
+**Sonuç:** Şekil Stüdyosu'nun bugünkü OSM ilçe sınırları, örnekleme noktası olan haritalar için yeterince doğru değil.
+Sınıra 1–3 km yakın noktalar yanlış ilçede görünebilir, koordinat denetimi de yanlış alarm verir. Önerilen çözüm:
+**COD-AB Türkiye 2025 (HGK kaynaklı, CC BY-IGO)** verisine geçmek. `hazirla_veri.py` aynı örtü sadeleştirmesiyle uyarlanır;
+atıf "General Command of Mapping, via OCHA/HDX (CC BY-IGO)" olur. PLOS'un CC BY 4.0 uyumluluk şartı için CC BY-IGO büyük
+olasılıkla uygun (yalnız atıf istiyor, paylaşım şartı yok), ama figures@plos.org'a sorularak doğrulanmalı.
+
+**Uygulandı (2026-12-20):** Site verisi COD-AB Türkiye 2025'e (HDX `cod-ab-tur`, CC BY-IGO) geçirildi. Ham dosyalar
+`ham/codab2025/` altında ve git'e girmiyor. İlçe adları `tools/ilce_adlari.csv`'den geliyor (p-kod → ad, 973 satır). Bu
+tablo şöyle hazırlandı: 909 adın Türkçe yazımı OSM'den alındı, 51 merkez ilçe "Merkez" yazıldı, 13 ad elle düzeltildi
+(Gökçeada, Güce, Sultanhanı, Yalıhüyük, Onikişubat, Marmaraereğlisi, 19 Mayıs vb.). Resmî yazımlar: Kâhta, Lapseki,
+Laçin, Şarkikaraağaç, Devrekani. Veri p-kodları da taşıyor. Skill'in Afyon ayarı yeni veriyle 7/7 ilçe eşleşerek açıldı;
+eski OSM kaynak satırı içeren ayarlar açılırken kaynak satırı otomatik düzeltiliyor ve kullanıcı uyarılıyor.
+
+**Uygulandı (2026-12-20): büyüteç düzeni.** Editöre "Düzen" seçeneği eklendi: tek harita ya da üç panel. Üç panel:
+(a) dünya, eşit alanlı Equal Earth projeksiyonunda, Türkiye vurgulu; (b) Türkiye il haritası, komşu ülkeler, deniz ve
+deniz adlarıyla; (c) çalışma alanı. Paneller alt alta ya da yan yana dizilebiliyor. Bağlantı çizgileri panel
+konumlarından hesaplanıyor. Panel harfleri a/b/c, A/B/C ya da yok. Ana haritada artık deniz ve komşu ülkeler de var
+(Natural Earth 1:50m, kamu malı, `veri/dunya.json`, 248 kB). Kıbrıs adası tek parça çiziliyor (tarafsızlık).
+Natural Earth atfı kaynak satırına kendiliğinden ekleniyor. R skill'indeki sorunlar burada yok: çizgiler panel
+köşelerine oturuyor, SVG yaklaşık 380 kB (skill'de 22 MB). Sıradaki: deniz adları ve komşu il adları da sürüklenebilsin;
+lejant bir komşu il adını örterse ad gizlensin.
+
 ## 6. Kaynaklar
 - Nature — final submission: https://www.nature.com/nature/for-authors/final-submission
 - Nature research figure guide — specifications: https://research-figure-guide.nature.com/figures/preparing-figures-our-specifications
@@ -195,3 +265,4 @@ GPL sorunu yaratmaz: tmap'in koduna değil, API'sine dayanır. Yer: **v0.5**.
 - JOSS gönderim ve inceleme: https://joss.readthedocs.io/en/latest/submitting.html · https://joss.readthedocs.io/en/latest/review_criteria.html
 - tmap: https://github.com/r-tmap/tmap · belgeler https://r-tmap.github.io/tmap/ · etiket yerleşimi vignettes/adv_labels.Rmd
 - Tennekes 2018, tmap: Thematic Maps in R, J Stat Softw 84(6): https://doi.org/10.18637/jss.v084.i06
+- HDX COD-AB Türkiye (2025, CC BY-IGO): https://data.humdata.org/dataset/cod-ab-tur · eski sürüm (yalnız insani amaçlı kullanım): https://data.humdata.org/dataset/cod-ab-tur-rimwge

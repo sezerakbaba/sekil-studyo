@@ -1,7 +1,7 @@
 // Sınır verisini yükler ve ad eşleştirir.
 import { cokgenKutusu } from './geo.js';
 
-export const VERI = { iller: [], ulke: null, ilKod: {}, ilceler: {} };
+export const VERI = { iller: [], ulke: null, ilKod: {}, ilceler: {}, dunya: null };
 
 export function ascii(s) {
   return String(s ?? '')
@@ -17,6 +17,11 @@ export async function illeriYukle() {
   VERI.iller = d.iller;
   VERI.ulke = d.ulke;
   for (const il of d.iller) VERI.ilKod[il.kod] = il;
+  try {
+    const w = await (await fetch('veri/dunya.json')).json();
+    for (const u of w.d50) u.kutu = cokgenKutusu(u.g);
+    VERI.dunya = w;
+  } catch { VERI.dunya = null; /* dünya verisi yoksa büyüteç düzeni ve komşu ülkeler çizilmez */ }
 }
 
 export async function ilceleriYukle(kod) {

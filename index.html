@@ -42,6 +42,14 @@
           <label>Yükseklik (cm)<input type="number" id="yuk" min="5" max="30" step="0.1"></label>
         </div>
         <label class="onay"><input type="checkbox" id="oto"> Yüksekliği haritaya uydur</label>
+        <label class="satir"><span>Düzen</span>
+          <select data-yol="duzen">
+            <option value="tek">Tek harita + Türkiye konum eki</option>
+            <option value="buyutec_dikey">Büyüteç: dünya → Türkiye → alan (alt alta)</option>
+            <option value="buyutec_yatay">Büyüteç: dünya → Türkiye → alan (yan yana)</option>
+          </select></label>
+        <label class="satir"><span>Panel harfleri</span>
+          <select data-yol="panel_harfi"><option value="kucuk">a, b, c</option><option value="buyuk">A, B, C</option><option value="yok">Yok</option></select></label>
         <label class="satir"><span>Kenar payı</span><input type="range" id="pay" min="0" max="0.6" step="0.01"></label>
         <button type="button" class="kucuk" id="gorunum-sifirla">Kaydırmayı sıfırla</button>
       </div>
@@ -100,7 +108,8 @@
         <label class="onay"><input type="checkbox" data-yol="ogeler.olcek"> Ölçek çubuğu</label>
         <label class="satir"><span>Ölçek (km)</span><input type="number" min="1" step="1" data-yol="ogeler.olcek_km" placeholder="otomatik"></label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.kuzey"> Kuzey oku</label>
-        <label class="onay"><input type="checkbox" data-yol="ogeler.inset"> Türkiye konum eki</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.inset"> Türkiye konum eki (tek harita düzeninde)</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.deniz_adlari"> Deniz adları (büyüteç düzeninde Türkiye paneli)</label>
         <label class="satir"><span>Konum eki başlığı</span><input data-yol="ogeler.inset_baslik"></label>
         <label class="satir"><span>Konum eki genişliği</span><input type="range" min="0.15" max="0.45" step="0.01" data-yol="inset_gen"></label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.koordinat"> Koordinat çentikleri</label>
@@ -108,9 +117,10 @@
         <hr>
         <label class="satir"><span>Yazı ölçeği</span><input type="range" min="0.8" max="1.5" step="0.05" data-yol="yazi"></label>
         <div class="izgara3">
-          <label>Zemin<input type="color" data-yol="renk.arka"></label>
+          <label>Deniz<input type="color" data-yol="renk.arka"></label>
           <label>Komşu il<input type="color" data-yol="renk.komsu"></label>
           <label>Boş ilçe<input type="color" data-yol="renk.bos"></label>
+          <label>Yabancı ülke<input type="color" data-yol="renk.yabanci"></label>
         </div>
         <label class="satir"><span>Kaynak satırı</span><textarea rows="2" data-yol="kaynak"></textarea></label>
         <button type="button" class="kucuk" id="yerlesim-sifirla">Öğe konumlarını sıfırla</button>
@@ -131,7 +141,7 @@
         <p class="ipucu">Ayar dosyası <code>bilimsel-sekil-harita</code> skill’inin <code>harita_ayar.json</code> biçimiyle uyumludur; skill’in ürettiği ayarı da buradan açabilirsiniz.</p>
       </div>
     </details>
-    <footer class="kunye">Sınırlar: geoBoundaries (© OpenStreetMap katkıcıları, ODbL). Çizim tamamen tarayıcınızda yapılır; veriler hiçbir sunucuya gönderilmez.</footer>
+    <footer class="kunye">Sınırlar: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO). Çizim tamamen tarayıcınızda yapılır; veriler hiçbir sunucuya gönderilmez.</footer>
   </aside>
 
   <section class="sahne" id="sahne">

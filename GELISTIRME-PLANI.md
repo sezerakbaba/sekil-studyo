@@ -91,7 +91,7 @@ basım ölçüsünde (cm) çiziyor**. Bu büyük bir avantaj: punto değeri derg
 2. **Şekil dili TR/EN:** *(uygulandı)* Arayüz dilinden ayrı ayarlanır. İngilizcede "Sampling stratum", "Not sampled", "N", "km",
    "30°30′E", "Provincial/District boundary" kullanılır. İl ve ilçe adları Türkçe karakterleriyle kalır (dergiler yer
    adlarında bunu kabul ediyor).
-3. **TIFF (LZW) dışa aktarma:** JS'de yazılacak bir kodlayıcıyla; 300/500/600/1000 dpi. PLOS'un 10 MB sınırını aşarsa uyarı verir.
+3. **TIFF (LZW) dışa aktarma:** *(uygulandı: `js/tiff.js`, Predictor 2, Pillow ile piksel piksel doğrulandı)* JS'de yazılacak bir kodlayıcıyla; 300/500/600/1000 dpi. PLOS'un 10 MB sınırını aşarsa uyarı verir.
 4. **Gömülü yazı tipi:** Arimo (Arial ile aynı metrikler, Apache 2.0) SVG'ye alt küme olarak gömülür. PNG/TIFF her
    bilgisayarda aynı çıkar; PDF'te font gömülü kalır.
 5. **Dergiye uygunluk ön kontrolü:** *(ilk sürüm uygulandı: ölçü, punto, gizlenen ad, il dışı nokta, kaynak, ölçek, gizlilik notu; çizgi kalınlığı, dosya boyutu ve renk körlüğü denetimi kaldı)* Dışa aktarmadan önce bir rapor: en küçük punto (gerçek ölçüde), en ince çizgi
@@ -160,10 +160,10 @@ Mapbox `polylabel` kullanılabilir; ISC lisanslı olduğu için MIT ile uyumlu.
 ### Alınacak fikirler → yol haritasındaki yeri
 | tmap'te | Bizde | Sürüm |
 |---|---|---|
-| Etiket, çokgenin **erişilemezlik kutbuna** konur (içine sığan en büyük dairenin merkezi). İnce uzun ilçede ağırlık merkezinden çok daha iyi | Bugün `representative_point` kullanılıyor; ön hesapta polylabel'e geç (`hazirla_veri.py`) | v0.2 (kolay kazanç) |
+| Etiket, çokgenin **erişilemezlik kutbuna** konur (içine sığan en büyük dairenin merkezi). İnce uzun ilçede ağırlık merkezinden çok daha iyi | Bugün `representative_point` kullanılıyor; ön hesapta polylabel'e geç (`hazirla_veri.py`) | v0.2 — **uygulandı** (en büyük parça, enlem kosinüsüyle ölçeklenmiş) |
 | Sığmayan etiket için **geri düşme zinciri**: alt satıra böl → döndür → küçült → boş alana taşı + kılavuz çizgi → at. "Callout": taşınan etiketler boş alanda sütun halinde dizilir | En sık yaşanan sorun etiket çakışması. Otomatik yerleşim + elle sürükleme (otomatik sonuç elle düzeltilebilir) | v0.3 — **ilk adım uygulandı:** ilçe içinde kaydır → örneklenen ilçeye kılavuzla taşı → gizle (bildirilir). Kalan: alt satıra bölme, küçültme, callout sütunu |
 | Ölçek türleri: aralık (pretty, quantile, jenks, fisher, sabit sınırlar), sürekli, kategorik, sıralı, iki değişkenli; ıraksak paletlerde orta nokta | Değer (prevalans) haritası: sınıflama yöntemi + orta nokta + yöntemin adı yöntem metnine | v0.4 |
-| **cols4all** (Tennekes'in palet aracı): paletleri renk körlüğü dostluğuna göre puanlar | Renk denetimi: tabaka renklerini döteranopi/protanopi/tritanopi için puanla, uyar | v0.3 |
+| **cols4all** (Tennekes'in palet aracı): paletleri renk körlüğü dostluğuna göre puanlar | Renk denetimi: tabaka renklerini döteranopi/protanopi/tritanopi için puanla, uyar | v0.3 — **uygulandı** (Machado 2009 benzetimi, CIE76 ΔE < 12 uyarı) |
 | Genel **scale** katsayısı: tüm yazı, çizgi ve sembolleri birlikte ölçekler. `tmap_save` genişlik/yükseklik/dpi alır, tek ölçü verilirse diğerini oranla hesaplar | Bizde `yazi` yalnız yazıyı ölçekliyor; çizgi ve sembolleri de kapsasın. Dergi ön ayarı bu katsayıyı ayarlasın | v0.2 |
 | Bileşenler: pusula, ölçek çubuğu, künye (credits), konum eki (inset), logo, koordinat ızgarası; yerleşim çerçevenin **içinde ya da dışında** | Lejant ve kaynak satırı çerçeve dışına alınabilsin (dergilerde sık istenen düzen) | v0.2–v0.3 — **uygulandı:** otomatik / içinde / altında; alttaki şeritte çok sütunlu lejant, konum eki, ölçek |
 | **Facet / küçük çoklu haritalar** (ör. her etken ya da yıl için aynı harita) | Çok panelli harita: aynı il, farklı etken/yıl; ortak lejant, a/b etiketleri | v1.0 — **altyapı hazır:** uzak il grupları ayrı panellerde (panel başlığı, harf, ortak lejant, panel başına ölçek); aynı il için etken/yıl panelleri kaldı |

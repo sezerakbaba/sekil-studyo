@@ -1,10 +1,10 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
 import { VERI, illeriYukle, ilceleriYukle, ilBul, seciliIlceler } from './veri.js';
-import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula } from './durum.js';
+import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, SINIR_RENKLERI } from './durum.js';
 import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js';
 import { ciz, CM, ilSinirRengi } from './ciz.js';
 import { cokgenIcinde } from './geo.js';
-import { svgIndir, pngIndir, pdfYazdir, jsonIndir } from './disa.js';
+import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir } from './disa.js';
 import { noktaCsvOku } from './csv.js';
 
 const ANAHTAR = 'sekil-studyo.harita.v1';
@@ -134,6 +134,10 @@ function panelleriKur() {
     VERI.ilKod[k].ad,
     h('button', { type: 'button', 'aria-label': `${VERI.ilKod[k].ad} ilini çıkar`, onclick: () => ilCikar(k) }, '×'))));
   $('#il-renk-ipucu').hidden = !D.iller.length;
+  $('#il-sinir-satir').hidden = !D.iller.length;
+  const sw = $('#il-sinir-w');
+  if (![...sw.options].some((o) => +o.value === D.il_sinir_w)) sw.append(h('option', { value: D.il_sinir_w }, `${D.il_sinir_w} px`));
+  sw.value = String(D.il_sinir_w);
   // il listesi: Türkçe alfabe sırası, seçili iller pasif
   const sec = new Set(D.iller);
   $('#il-sec').replaceChildren(h('option', { value: '' }, D.iller.length ? 'Başka il ekleyin…' : 'İl seçin…'),
@@ -432,18 +436,30 @@ function kontrolUyar(mesaj) {
   else if (mesaj) bildir(mesaj);
 }
 $('#svg-indir').addEventListener('click', () => { const c = disaHazir(); if (c) { svgIndir(c.svg, dosyaAdi()); kontrolUyar('SVG hazır.'); } });
-for (const dpi of [300, 600]) {
-  $('#png' + dpi).addEventListener('click', async () => {
-    const c = disaHazir(); if (!c) return;
-    try { const r = await pngIndir(c.svg, c.W, c.H, dpi, dosyaAdi()); kontrolUyar(`PNG hazır: ${r.cw} × ${r.ch} px, ${dpi} dpi.`); }
-    catch (err) { bildir(err.message, 'hata'); }
-  });
+async function goruntuIndir(bicim, dpi) {
+  const c = disaHazir(); if (!c) return;
+  bildir(`${bicim.toUpperCase()} hazırlanıyor (${dpi} dpi)…`);
+  try {
+    if (bicim === 'tiff') {
+      const r = await tiffIndir(c.svg, c.W, c.H, dpi, dosyaAdi());
+      const mb = r.bayt / 1048576;
+      kontrolUyar(`TIFF hazır: ${r.cw} × ${r.ch} px, ${dpi} dpi, LZW, ${mb.toFixed(1).replace('.', ',')} MB.` + (mb > 10 ? ' PLOS 10 MB sınırını aşıyor; daha düşük dpi deneyin.' : ''));
+    } else {
+      const r = await pngIndir(c.svg, c.W, c.H, dpi, dosyaAdi());
+      kontrolUyar(`PNG hazır: ${r.cw} × ${r.ch} px, ${dpi} dpi.`);
+    }
+  } catch (err) { bildir(err.message, 'hata'); }
 }
+$('#png600').addEventListener('click', () => goruntuIndir('png', 600));
+$('#goruntu').addEventListener('change', (e) => { const [b, dpi] = e.target.value.split(':'); e.target.value = ''; if (b) goruntuIndir(b, Number(dpi)); });
 $('#pdf').addEventListener('click', () => { const c = disaHazir(); if (c) { pdfYazdir(c.svg, c.W, c.H, dosyaAdi()); kontrolUyar('Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin; kenar boşluğu “Yok”.'); } });
 
 // ---------- panel olayları ----------
 $('#il-sec').addEventListener('change', async (e) => { const v = e.target.value; e.target.value = ''; if (v) await ilEkle(v); });
 // tüm illerin sınır rengi: genel rengi değiştirir, ile özel renkleri temizler
+$('#il-renk-farkli').addEventListener('click', () => degistir((d) => { d.il_sinir_renk = Object.fromEntries(d.iller.map((k, i) => [k, SINIR_RENKLERI[i % SINIR_RENKLERI.length]])); }, { panel: true, gecmisZorla: true }));
+$('#il-renk-tek').addEventListener('click', () => degistir((d) => { d.il_sinir_renk = {}; }, { panel: true, gecmisZorla: true }));
+$('#il-sinir-w').addEventListener('change', (e) => degistir((d) => (d.il_sinir_w = Number(e.target.value)), { gecmisZorla: true }));
 $('#il-sinir-hepsi').addEventListener('input', (e) => degistir((d) => { d.renk.il_sinir = e.target.value; d.il_sinir_renk = {}; }, { panel: true }));
 $('#gen').addEventListener('change', (e) => degistir((d) => (d.boyut.gen = Math.min(30, Math.max(6, Number(e.target.value) || 16.5))), { panel: true }));
 $('#yuk').addEventListener('change', (e) => degistir((d) => (d.boyut.yuk = Math.min(30, Math.max(5, Number(e.target.value) || 14)))));

@@ -75,6 +75,46 @@ export function noktaOzeti(nd) {
   return parca.join(', ');
 }
 
+// ---------- renk körlüğü ----------
+// Machado, Oliveira & Fernandes (2009) benzetim matrisleri (tam şiddet), doğrusal RGB'de uygulanır.
+const KORLUK = {
+  protanopi: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  döteranopi: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  tritanopi: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+};
+const hexRgb = (h) => { const x = h.length === 4 ? h.slice(1).split('').map((c) => c + c).join('') : h.slice(1); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) / 255); };
+const dogrusal = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+function lab(lin) {
+  const [r, g, b] = lin.map((v) => Math.min(1, Math.max(0, v)));
+  const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : (841 / 108) * t + 4 / 29);
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+}
+const fark = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);   // CIE76 ΔE
+const AYIRT_ESIGI = 12;   // bu ΔE'nin altındaki iki renk küçük alanlarda kolay karışır
+
+// Haritada yan yana duran renkler (kullanılan tabakalar ve boş ilçe) normal görüşte ve üç renk körlüğü türünde
+// karşılaştırılır; en kötü çift döner.
+export function renkDenetimi(d) {
+  const kullanilan = new Set(Object.values(d.ilceler).map((e) => e.tabaka).filter(Boolean));
+  const renkler = d.tabakalar.filter((t) => kullanilan.has(t.ad)).map((t) => [t.ad, t.renk]);
+  if (renkler.length && d.lejant.bos) renkler.push([d.lejant.bos, d.renk.bos]);
+  const sorunlar = [];
+  for (const [tur, M] of [['normal görüş', null], ...Object.entries(KORLUK)]) {
+    const labs = renkler.map(([, h]) => {
+      const lin = hexRgb(h).map(dogrusal);
+      return lab(M ? M.map((s) => s[0] * lin[0] + s[1] * lin[1] + s[2] * lin[2]) : lin);
+    });
+    let en = null;
+    for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) {
+      const de = fark(labs[i], labs[j]);
+      if (de < AYIRT_ESIGI && (!en || de < en.de)) en = { tur, a: renkler[i][0], b: renkler[j][0], de };
+    }
+    if (en) sorunlar.push(en);
+  }
+  return { sayi: renkler.length, sorunlar };
+}
+
 const cm = (v) => v.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
 const pt = (v) => v.toFixed(1).replace('.0', '').replace('.', ',');
 
@@ -118,6 +158,12 @@ export function onKontrol(d, cizim) {
     else tamam(`${d.noktalar.length} noktanın hepsi seçili illerin içinde.`);
     bilgi('Noktalar kesin konumlarıyla çiziliyor. Çiftlik ya da hane düzeyindeyse yayımlamadan önce konumu gizlemeyi (maskelemeyi) düşünün.');
   }
+  // renkler
+  const rd = renkDenetimi(d);
+  if (rd.sorunlar.length) {
+    const s0 = rd.sorunlar[0];
+    uyari(`Renkler: ${rd.sorunlar.map((x) => x.tur).join(', ')} için “${s0.a}” ile “${s0.b}” zor ayırt ediliyor (ΔE ${Math.round(s0.de)}). "Palet uygula"dan renk körlüğüne dayanıklı bir palet seçin ya da rengi koyulaştırın.`);
+  } else if (rd.sayi > 1) tamam('Tabaka renkleri renk körlüğünde de ayırt edilebiliyor.');
   // zorunlu öğeler
   if (!d.kaynak.trim()) uyari('Kaynak satırı boş. Sınır verisinin lisansı (CC BY-IGO) atıf istiyor.');
   if (!d.ogeler.olcek) uyari('Ölçek çubuğu kapalı; dergiler haritada ölçek ister.');

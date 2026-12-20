@@ -7,7 +7,9 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
 
 ## Ne yapar
 - İl seç (açılır listeden, birden çok il olabilir); komşu iller gri, adları görünen parçalarına yazılır.
-- Her ilin sınırına ayrı renk (il çipindeki renk kutusu); renkler farklıysa lejantta il adlarıyla ayrı satır.
+- Her ilin sınırına ayrı renk (il çipindeki renk kutusu ya da tek tıkla “Her ile farklı renk”: renk körlüğüne dayanıklı
+  Okabe-Ito renkleri); renkler farklıysa lejantta il adlarıyla ayrı satır olur, konum eki ve Türkiye panelinde her il
+  kendi renginde görünür. Sınır kalınlığı ince/orta/kalın/çok kalın.
   İlçe sınırı rengi de ayarlanabilir.
 - Örnekleme tabakaları (ad + renk, sıra = lejant sırası, hazır paletler); ilçeye tabaka ve n ata
   — listeden ya da üst çubuktaki **Boya** moduyla haritaya tıklayarak.
@@ -34,10 +36,12 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
   sağlayan yazı ölçeği ayarlanır. Springer ve Wiley değerleri yaygın kullanımdan alındı, derginin rehberiyle karşılaştırın.
 - **Şekil dili:** Türkçe ya da İngilizce (lejant satırları, koordinat yönleri N/E, kuzey oku, deniz adları, ondalık ayırıcı,
   Natural Earth atfı). Varsayılan metinler çevrilir, kendi yazdıklarınız kalır; yer adları Türkçe yazımıyla kalır.
-- **Kontrol listesi:** genişlik, yükseklik sınırı, en küçük/en büyük punto, gizlenen ilçe adları, seçili illerin dışına
+- **Kontrol listesi:** genişlik, yükseklik sınırı, en küçük/en büyük punto, gizlenen ilçe adları, tabaka renklerinin
+  renk körlüğünde (protanopi, döteranopi, tritanopi; Machado ve ark. 2009) ayırt edilebilirliği, seçili illerin dışına
   düşen noktalar (hangi ilde olduklarıyla), kaynak satırı, ölçek, nokta konumu gizliliği. Dışa aktarırken uyarı varsa
   bildirilir.
-- Çıktı: **SVG** (düzenlenebilir, yazılar gerçek metin), **PNG 300/600 dpi** (dpi bilgisi gömülü; Word doğru cm’de açar),
+- Çıktı: **SVG** (düzenlenebilir, yazılar gerçek metin), **PNG 300/500/600/1000 dpi** (dpi bilgisi gömülü; Word doğru cm’de
+  açar), **TIFF 300/500/600 dpi** (LZW sıkıştırmalı RGB; PLOS gibi TIFF isteyen dergiler için, 10 MB üstünde uyarı),
   **PDF** (yazdırma penceresinde “PDF olarak kaydet” → vektör), **ayar .json**.
 - Geri al (Ctrl+Z, 60 adım); durum tarayıcıda (localStorage) saklanır.
 

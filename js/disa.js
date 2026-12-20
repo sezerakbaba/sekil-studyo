@@ -1,4 +1,5 @@
-// Dışa aktarma: SVG, dpi bilgisi gömülü PNG, yazdır→PDF, JSON. Hepsi tarayıcıda; hiçbir şey sunucuya gitmez.
+// Dışa aktarma: SVG, dpi bilgisi gömülü PNG ve TIFF, yazdır→PDF, JSON. Hepsi tarayıcıda; hiçbir şey sunucuya gitmez.
+import { tiffKodla } from './tiff.js';
 
 export function indir(blob, ad) {
   const a = document.createElement('a');
@@ -52,9 +53,11 @@ export function pngDpi(buf, dpi) {
   return out;
 }
 
-export async function pngIndir(svg, W, H, dpi, ad) {
+// SVG'yi beyaz zeminli tuvale istenen dpi'da çiz
+async function tuval(svg, W, H, dpi) {
   const olcek = dpi / 96;
   const cw = Math.round(W * olcek), ch = Math.round(H * olcek);
+  if (cw * ch > 200e6) throw new Error(`${cw} × ${ch} piksel tarayıcı için çok büyük; daha düşük dpi seçin.`);
   const img = new Image();
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   await new Promise((ok, hata) => { img.onload = ok; img.onerror = () => hata(new Error('SVG görüntüye çevrilemedi')); img.src = url; });
@@ -65,6 +68,19 @@ export async function pngIndir(svg, W, H, dpi, ad) {
   ctx.fillRect(0, 0, cw, ch);
   ctx.drawImage(img, 0, 0, cw, ch);
   URL.revokeObjectURL(url);
+  return { cv, ctx, cw, ch };
+}
+
+// TIFF (8 bit RGB, LZW + öngörücü, dpi gömülü)
+export async function tiffIndir(svg, W, H, dpi, ad) {
+  const { ctx, cw, ch } = await tuval(svg, W, H, dpi);
+  const veri = tiffKodla(ctx.getImageData(0, 0, cw, ch).data, cw, ch, dpi);
+  indir(new Blob([veri], { type: 'image/tiff' }), `${ad}_${dpi}dpi.tif`);
+  return { cw, ch, bayt: veri.length };
+}
+
+export async function pngIndir(svg, W, H, dpi, ad) {
+  const { cv, cw, ch } = await tuval(svg, W, H, dpi);
   const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
   const buf = await blob.arrayBuffer();
   indir(new Blob([pngDpi(buf, dpi)], { type: 'image/png' }), `${ad}_${dpi}dpi.png`);

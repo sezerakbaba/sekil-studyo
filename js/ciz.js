@@ -436,7 +436,7 @@ function panelCiz(d, ui, A, i, fs, engeller, tabakaRenk) {
     o.push(`<path d="${yol(c.g, f, 2)}" fill="${renk}" stroke="${d.renk.ilce_sinir}" stroke-width="0.5" stroke-linejoin="round"${da(`data-ilce="${esc(c.anahtar)}" class="ilce${secili ? ' secili' : ''}"`)}/>`);
   }
   // il sınırları
-  for (const k of A.iller) o.push(`<path d="${yol(VERI.ilKod[k].g, f, 2)}" fill="none" stroke="${ilSinirRengi(d, k)}" stroke-width="1.2" stroke-linejoin="round" pointer-events="none"/>`);
+  for (const k of A.iller) o.push(`<path d="${yol(VERI.ilKod[k].g, f, 2)}" fill="none" stroke="${ilSinirRengi(d, k)}" stroke-width="${r(d.il_sinir_w)}" stroke-linejoin="round" pointer-events="none"/>`);
   if (ui && ui.secili) {
     const c = ilceler.find((x) => x.anahtar === ui.secili);
     if (c) o.push(`<path d="${yol(c.g, f, 2)}" fill="none" stroke="#1f6fb2" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`);
@@ -675,11 +675,12 @@ function buyutecPanelleri(d, L, alanlar, fs) {
   const sec = new Set(d.iller);
   let komsuU = '', il = '', secili = '';
   for (const u of VERI.dunya.d50) if (u.a3 !== 'TUR') komsuU += yol(u.g, fb, 1);
-  for (const x of VERI.iller) { const p = yol(x.gk, fb, 1); if (sec.has(x.kod)) secili += p; else il += p; }
+  for (const x of VERI.iller) { const p = yol(x.gk, fb, 1); if (!sec.has(x.kod)) il += p; }
+  secili = seciliIlYollari(d, fb);
   o.push(`<g clip-path="url(#panel-b)"><rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" height="${r(b.h)}" fill="${deniz}"/>`);
   o.push(`<path d="${komsuU}" fill="${kara}" stroke="${kara}" stroke-width="1" stroke-linejoin="round"/>`);
   o.push(`<path d="${il}" fill="${d.renk.komsu}" stroke="#ffffff" stroke-width="0.35" stroke-linejoin="round"/>`);
-  o.push(`<path d="${secili}" fill="${VURGU}" stroke="#ffffff" stroke-width="0.35" stroke-linejoin="round"/>`);
+  o.push(secili);
   o.push(`<path d="${yol(VERI.ulke, fb, 1)}" fill="none" stroke="#7d7d77" stroke-width="0.5" stroke-linejoin="round"/>`);
   if (d.ogeler.deniz_adlari && b.w >= 150) {   // panel çok darsa deniz adları kenardan taşar
     // ad panelden taşmasın: yazı genişliğine göre panelin içine çekilir
@@ -751,8 +752,8 @@ function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
       if (!renkIller.has(rk)) renkIller.set(rk, []);
       renkIller.get(rk).push(VERI.ilKod[k].ad);
     }
-    if (renkIller.size <= 1) satirlar.push({ tip: 'cizgi', w: 1.2, renk: [...renkIller.keys()][0] || d.renk.il_sinir, ad: soz(d).ilSiniri });
-    else for (const [rk, adlar] of renkIller) satirlar.push({ tip: 'cizgi', w: 1.2, renk: rk, ad: `${soz(d).ilSiniri} (${adlar.join(', ')})` });
+    if (renkIller.size <= 1) satirlar.push({ tip: 'cizgi', w: d.il_sinir_w, renk: [...renkIller.keys()][0] || d.renk.il_sinir, ad: soz(d).ilSiniri });
+    else for (const [rk, adlar] of renkIller) satirlar.push({ tip: 'cizgi', w: d.il_sinir_w, renk: rk, ad: `${soz(d).ilSiniri} (${adlar.join(', ')})` });
     satirlar.push({ tip: 'cizgi', w: 0.5, renk: d.renk.ilce_sinir, ad: soz(d).ilceSiniri });
   }
   const pad = serbest ? 0 : 5;
@@ -783,6 +784,16 @@ function lejant(d, ilceler, fs, { maxW = Infinity, serbest = false } = {}) {
   return { w, h, svg: zemin + o.join('') };
 }
 
+// Konum eki ve Türkiye panelinde seçili iller: iller farklı sınır renkleri almışsa her il kendi renginde, yoksa vurgu renginde
+function seciliIlYollari(d, f, kw = 0.35) {
+  const renkler = new Set(d.iller.map((k) => ilSinirRengi(d, k).toLowerCase()));
+  if (renkler.size <= 1) {
+    const p = d.iller.map((k) => yol(VERI.ilKod[k].gk, f, 1)).join('');
+    return `<path d="${p}" fill="${VURGU}" stroke="#ffffff" stroke-width="${kw}" stroke-linejoin="round"/>`;
+  }
+  return d.iller.map((k) => `<path d="${yol(VERI.ilKod[k].gk, f, 1)}" fill="${ilSinirRengi(d, k)}" stroke="#ffffff" stroke-width="${kw}" stroke-linejoin="round"/>`).join('');
+}
+
 export function ilSinirRengi(d, kod) {
   return d.il_sinir_renk?.[kod] || d.renk.il_sinir || '#222222';
 }
@@ -798,16 +809,13 @@ function inset(d, w, fs) {
   const bas = d.ogeler.inset_baslik ? 6 * fs * PT * 1.3 : 0;
   const f = (lon, lat) => [pad + (lon - TR_KUTU[0]) * c * k, bas + pad + (TR_KUTU[3] - lat) * k];
   const sec = new Set(d.iller);
-  let gri = '', kir = '';
-  for (const il of VERI.iller) {
-    const p = yol(il.gk, f, 1);
-    if (sec.has(il.kod)) kir += p; else gri += p;
-  }
+  let gri = '';
+  for (const il of VERI.iller) if (!sec.has(il.kod)) gri += yol(il.gk, f, 1);
   const h = ih + pad * 2 + bas;
   let s = `<rect x="0" y="0" width="${r(w)}" height="${r(h)}" fill="#ffffff" stroke="#555" stroke-width="0.6"/>`;
   s += `<path d="${gri}" fill="#e2e2dd" stroke="#ffffff" stroke-width="0.25"/>`;
   s += `<path d="${yol(VERI.ulke, f, 1)}" fill="none" stroke="#8a8a84" stroke-width="0.5"/>`;
-  s += `<path d="${kir}" fill="#b2182b" stroke="#7a1020" stroke-width="0.4"/>`;
+  s += seciliIlYollari(d, f, 0.4);
   if (d.ogeler.inset_baslik) s += metin(pad + 1, pad + 6 * fs * PT * 0.9, d.ogeler.inset_baslik, { boy: 6 * fs, kalin: true, hiza: 'start', renk: '#444' });
   return { w, h, svg: s };
 }

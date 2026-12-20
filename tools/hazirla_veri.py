@@ -21,7 +21,10 @@ import re
 import sys
 import unicodedata
 
+import math
 import shapely
+import shapely.affinity
+from shapely.ops import polylabel
 from shapely.geometry import shape, mapping
 from shapely.ops import unary_union
 
@@ -67,7 +70,16 @@ def koordinat(geom):
 
 
 def nokta(geom):
-    p = geom.representative_point()
+    """Ad noktası: en büyük parçanın erişilemezlik kutbu (polylabel; içine sığan en büyük dairenin merkezi).
+    İnce uzun ilçelerde ağırlık merkezinden ya da representative_point'ten daha ortada durur. Boylam
+    yönü enlem ortasının kosinüsüyle ölçeklenir ki daire haritadaki (eşdikdörtgen) görünüme göre bulunsun."""
+    parca = max(getattr(geom, 'geoms', [geom]), key=lambda g: g.area)
+    c = math.cos(math.radians((parca.bounds[1] + parca.bounds[3]) / 2))
+    olcekli = shapely.affinity.scale(parca, xfact=c, yfact=1, origin=(0, 0))
+    q = polylabel(olcekli, tolerance=0.002)
+    p = shapely.Point(q.x / c, q.y)
+    if not geom.contains(p):
+        p = geom.representative_point()
     return [round(p.x, BASAMAK), round(p.y, BASAMAK)]
 
 

@@ -21,8 +21,12 @@
     <button type="button" id="geri" title="Geri al (Ctrl+Z)">Geri al</button>
     <div class="ayrac"></div>
     <button type="button" class="birincil" id="svg-indir">SVG</button>
-    <button type="button" class="birincil" id="png300">PNG 300 dpi</button>
     <button type="button" class="birincil" id="png600">PNG 600 dpi</button>
+    <select class="birincil" id="goruntu" aria-label="Başka görüntü biçimi ve çözünürlük" title="PNG ya da TIFF (LZW), seçilen çözünürlükte">
+      <option value="">PNG / TIFF…</option>
+      <option value="png:300">PNG 300 dpi</option><option value="png:500">PNG 500 dpi</option><option value="png:1000">PNG 1000 dpi</option>
+      <option value="tiff:300">TIFF 300 dpi (LZW)</option><option value="tiff:500">TIFF 500 dpi (LZW)</option><option value="tiff:600">TIFF 600 dpi (LZW)</option>
+    </select>
     <button type="button" class="birincil" id="pdf">PDF</button>
   </div>
 </header>
@@ -36,7 +40,12 @@
           <select id="il-sec"><option value="">İl seçin…</option></select>
         </label>
         <div id="il-cipler" class="cipler"></div>
-        <p class="ipucu" id="il-renk-ipucu" hidden>Çipteki renk kutusu o ilin sınır rengidir.</p>
+        <div class="satir-dugme" id="il-sinir-satir" hidden>
+          <button type="button" class="kucuk" id="il-renk-farkli" title="Her ilin sınırına ayırt edilebilir (renk körlüğüne dayanıklı) bir renk ver">Her ile farklı renk</button>
+          <button type="button" class="kucuk" id="il-renk-tek">Hepsi tek renk</button>
+          <select id="il-sinir-w" aria-label="İl sınırı kalınlığı" title="İl sınırı kalınlığı"><option value="0.8">İnce sınır</option><option value="1.2">Orta sınır</option><option value="1.8">Kalın sınır</option><option value="2.4">Çok kalın sınır</option></select>
+        </div>
+        <p class="ipucu" id="il-renk-ipucu" hidden>Çipteki renk kutusu o ilin sınır rengidir; iller farklı renkteyse lejantta ayrı satır olur ve Türkiye haritasında her il kendi renginde görünür.</p>
         <div class="izgara2">
           <label>Genişlik (cm)<input type="number" id="gen" min="6" max="30" step="0.1"></label>
           <label>Yükseklik (cm)<input type="number" id="yuk" min="5" max="30" step="0.1"></label>

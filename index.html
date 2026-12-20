@@ -34,23 +34,43 @@
 <main class="duzen">
   <aside class="panel" id="panel">
     <details open>
-      <summary>Çalışma alanı</summary>
+      <summary>Harita</summary>
       <div class="alan">
-        <label class="satir"><span>İl ekle</span>
+        <label class="satir"><span>Harita türü</span>
+          <select id="kapsam">
+            <option value="ilce">Çalışma alanı: seçili illerin ilçeleri</option>
+            <option value="turkiye">Türkiye: il bazında (81 il)</option>
+          </select></label>
+        <p class="ipucu" id="kapsam-ipucu"></p>
+        <div class="satir-dugme">
+          <button type="button" class="kucuk tehlike" id="yeni">Yeni harita</button>
+          <button type="button" class="kucuk" id="ornek">Kurgusal örnek</button>
+          <label class="dugme kucuk">Ayar aç<input type="file" id="json-ac" accept=".json" hidden></label>
+          <button type="button" class="kucuk" id="json-kaydet">Ayarı kaydet (.json)</button>
+        </div>
+        <p class="ipucu">Ayar dosyası <code>bilimsel-sekil-harita</code> skill’inin <code>harita_ayar.json</code> biçimiyle uyumludur; skill’in ürettiği ayarı da buradan açabilirsiniz. İki harita türünün verisi ayrı saklanır; tür değiştirince öteki kaybolmaz.</p>
+      </div>
+    </details>
+
+    <details open>
+      <summary data-tr-metin="Boyut ve görünüm">Çalışma alanı</summary>
+      <div class="alan">
+        <label class="satir yalniz-ilce"><span>İl ekle</span>
           <select id="il-sec"><option value="">İl seçin…</option></select>
         </label>
-        <div id="il-cipler" class="cipler"></div>
-        <div class="satir-dugme" id="il-sinir-satir" hidden>
+        <div id="il-cipler" class="cipler yalniz-ilce"></div>
+        <div class="satir-dugme yalniz-ilce" id="il-sinir-satir" hidden>
           <button type="button" class="kucuk" id="il-renk-farkli" title="Her ilin sınırına ayırt edilebilir (renk körlüğüne dayanıklı) bir renk ver">Her ile farklı renk</button>
           <button type="button" class="kucuk" id="il-renk-tek">Hepsi tek renk</button>
           <select id="il-sinir-w" aria-label="İl sınırı kalınlığı" title="İl sınırı kalınlığı"><option value="0.8">İnce sınır</option><option value="1.2">Orta sınır</option><option value="1.8">Kalın sınır</option><option value="2.4">Çok kalın sınır</option></select>
         </div>
-        <p class="ipucu" id="il-renk-ipucu" hidden>Çipteki renk kutusu o ilin sınır rengidir; iller farklı renkteyse lejantta ayrı satır olur ve Türkiye haritasında her il kendi renginde görünür.</p>
+        <p class="ipucu yalniz-ilce" id="il-renk-ipucu" hidden>Çipteki renk kutusu o ilin sınır rengidir; iller farklı renkteyse lejantta ayrı satır olur ve Türkiye haritasında her il kendi renginde görünür.</p>
         <div class="izgara2">
           <label>Genişlik (cm)<input type="number" id="gen" min="6" max="30" step="0.1"></label>
           <label>Yükseklik (cm)<input type="number" id="yuk" min="5" max="30" step="0.1"></label>
         </div>
         <label class="onay"><input type="checkbox" id="oto"> Yüksekliği haritaya uydur</label>
+        <div class="yalniz-ilce">
         <label class="satir"><span>Düzen</span>
           <select data-yol="duzen">
             <option value="tek">Tek harita + Türkiye konum eki</option>
@@ -66,6 +86,7 @@
         <label class="onay"><input type="checkbox" data-yol="alanlar.baslik"> Panel başlığı (il adları)</label>
         <label class="satir"><span>Panel harfleri</span>
           <select data-yol="panel_harfi"><option value="kucuk">a, b, c</option><option value="buyuk">A, B, C</option><option value="yok">Yok</option></select></label>
+        </div>
         <label class="satir"><span>Kenar payı</span><input type="range" id="pay" min="0" max="0.6" step="0.01"></label>
         <button type="button" class="kucuk" id="gorunum-sifirla">Kaydırmayı sıfırla</button>
       </div>
@@ -91,13 +112,18 @@
           <button type="button" class="kucuk" id="tabaka-ekle">+ Tabaka</button>
           <select id="palet" aria-label="Palet uygula"><option value="">Palet uygula…</option></select>
         </div>
-        <p class="ipucu">Sıra lejant sırasıdır. Haritada “Boya” moduyla ilçeleri hızlıca atayabilirsiniz.</p>
+        <p class="ipucu">Sıra lejant sırasıdır. Haritada “Boya” moduyla <span data-tr-metin="illeri">ilçeleri</span> hızlıca atayabilirsiniz.</p>
       </div>
     </details>
 
     <details open>
-      <summary>İlçeler</summary>
+      <summary data-tr-metin="İller">İlçeler</summary>
       <div class="alan">
+        <div class="satir-dugme">
+          <label class="dugme kucuk" title="Sütunlar: il (ya da ilçe), tabaka, n. Tabaka adı yoksa yeni tabaka açılır.">Tablo yükle (CSV)<input type="file" id="birim-csv" accept=".csv,.txt,.tsv" hidden></label>
+          <button type="button" class="kucuk" id="birim-sablon" title="Excel'de doldurup “Tablo yükle” ile geri açın">Şablon indir</button>
+        </div>
+        <p class="ipucu"><span data-tr-metin="81 il için tabaka ve n değerlerini Excel’de doldurmak için şablonu indirin; sütunlar il;tabaka;n.">Seçili illerin ilçeleri için şablonu indirip Excel’de doldurabilirsiniz; sütunlar il;ilçe;tabaka;n.</span> Dosya bilgisayarınızdan çıkmaz.</p>
         <div id="ilce-tablo" class="ilce-tablo"></div>
         <div id="ilce-ayrinti"></div>
       </div>
@@ -122,17 +148,17 @@
       <div class="alan">
         <label class="onay"><input type="checkbox" data-yol="lejant.acik"> Lejant</label>
         <label class="satir"><span>Lejant başlığı</span><input data-yol="lejant.baslik"></label>
-        <label class="satir"><span>Boş ilçe satırı</span><input data-yol="lejant.bos" placeholder="(boş bırakılırsa gösterilmez)"></label>
+        <label class="satir"><span data-tr-metin="Boş il satırı">Boş ilçe satırı</span><input data-yol="lejant.bos" placeholder="(boş bırakılırsa gösterilmez)"></label>
         <label class="onay"><input type="checkbox" data-yol="lejant.n"> Lejantta toplam n</label>
-        <label class="onay"><input type="checkbox" data-yol="lejant.kullanilmayan"> Hiçbir ilçeye atanmamış tabakaları da göster</label>
-        <label class="onay"><input type="checkbox" data-yol="lejant.sinirlar"> İl/ilçe sınırı satırları</label>
+        <label class="onay"><input type="checkbox" data-yol="lejant.kullanilmayan"> <span data-tr-metin="Hiçbir ile atanmamış tabakaları da göster">Hiçbir ilçeye atanmamış tabakaları da göster</span></label>
+        <label class="onay"><input type="checkbox" data-yol="lejant.sinirlar"> Sınır satırları</label>
         <hr>
-        <label class="satir"><span>İlçe adları</span>
+        <label class="satir"><span data-tr-metin="İl adları">İlçe adları</span>
           <select data-yol="ogeler.ilce_adlari"><option value="hepsi">Hepsi</option><option value="ornekli">Yalnız örneklenenler</option><option value="yok">Gösterme</option></select></label>
-        <label class="onay"><input type="checkbox" data-yol="ogeler.cakisma"> Çakışan ilçe adlarını kaydır, sığmayanları gizle</label>
-        <label class="onay"><input type="checkbox" data-yol="ogeler.n_etiketi"> İlçe altında “n = …”</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.cakisma"> Çakışan adları kaydır, sığmayanları gizle</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.n_etiketi"> Adın altında “n = …”</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.kilavuz"> Taşınan etikete kılavuz çizgisi</label>
-        <label class="onay"><input type="checkbox" data-yol="ogeler.komsu_etiket"> Komşu il adları</label>
+        <label class="onay yalniz-ilce"><input type="checkbox" data-yol="ogeler.komsu_etiket"> Komşu il adları</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.nokta_etiketi"> Nokta adları</label>
         <hr>
         <label class="satir"><span>Lejant, konum eki, ölçek</span>
@@ -140,41 +166,27 @@
         <label class="onay"><input type="checkbox" data-yol="ogeler.olcek"> Ölçek çubuğu</label>
         <label class="satir"><span>Ölçek (km)</span><input type="number" min="1" step="1" data-yol="ogeler.olcek_km" placeholder="otomatik"></label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.kuzey"> Kuzey oku</label>
-        <label class="onay"><input type="checkbox" data-yol="ogeler.inset"> Türkiye konum eki (tek harita düzeninde)</label>
-        <label class="onay"><input type="checkbox" data-yol="ogeler.deniz_adlari"> Deniz adları (büyüteç düzeninde Türkiye paneli)</label>
-        <label class="satir"><span>Konum eki başlığı</span><input data-yol="ogeler.inset_baslik"></label>
-        <label class="satir"><span>Konum eki genişliği</span><input type="range" min="0.15" max="0.45" step="0.01" data-yol="inset_gen"></label>
+        <label class="onay yalniz-ilce"><input type="checkbox" data-yol="ogeler.inset"> Türkiye konum eki (tek harita düzeninde)</label>
+        <label class="onay"><input type="checkbox" data-yol="ogeler.deniz_adlari"> <span data-tr-metin="Deniz adları">Deniz adları (büyüteç düzeninde Türkiye paneli)</span></label>
+        <label class="satir yalniz-ilce"><span>Konum eki başlığı</span><input data-yol="ogeler.inset_baslik"></label>
+        <label class="satir yalniz-ilce"><span>Konum eki genişliği</span><input type="range" min="0.15" max="0.45" step="0.01" data-yol="inset_gen"></label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.koordinat"> Koordinat çentikleri</label>
         <label class="onay"><input type="checkbox" data-yol="ogeler.izgara"> Koordinat ızgarası</label>
         <hr>
         <label class="satir"><span>Yazı ölçeği</span><input type="range" min="0.8" max="1.5" step="0.05" data-yol="yazi"></label>
         <div class="izgara3">
           <label>Deniz<input type="color" data-yol="renk.arka"></label>
-          <label>Komşu il<input type="color" data-yol="renk.komsu"></label>
-          <label>Boş ilçe<input type="color" data-yol="renk.bos"></label>
+          <label class="yalniz-ilce">Komşu il<input type="color" data-yol="renk.komsu"></label>
+          <label><span data-tr-metin="Boş il">Boş ilçe</span><input type="color" data-yol="renk.bos"></label>
           <label>Yabancı ülke<input type="color" data-yol="renk.yabanci"></label>
-          <label>İl sınırı<input type="color" id="il-sinir-hepsi" title="Tüm seçili illerin sınır rengi"></label>
-          <label>İlçe sınırı<input type="color" data-yol="renk.ilce_sinir"></label>
+          <label><span data-tr-metin="Ülke sınırı">İl sınırı</span><input type="color" id="il-sinir-hepsi" title="Seçili illerin (Türkiye haritasında ülkenin) sınır rengi"></label>
+          <label><span data-tr-metin="İl sınırı">İlçe sınırı</span><input type="color" data-yol="renk.ilce_sinir"></label>
         </div>
         <label class="satir"><span>Kaynak satırı</span><textarea rows="2" data-yol="kaynak"></textarea></label>
         <button type="button" class="kucuk" id="yerlesim-sifirla">Öğe konumlarını sıfırla</button>
       </div>
     </details>
 
-    <details>
-      <summary>Ayar dosyası</summary>
-      <div class="alan">
-        <div class="satir-dugme">
-          <button type="button" class="kucuk" id="json-kaydet">Ayarı kaydet (.json)</button>
-          <label class="dugme kucuk">Ayar aç<input type="file" id="json-ac" accept=".json" hidden></label>
-        </div>
-        <div class="satir-dugme">
-          <button type="button" class="kucuk" id="ornek">Kurgusal örnek yükle</button>
-          <button type="button" class="kucuk tehlike" id="yeni">Yeni harita</button>
-        </div>
-        <p class="ipucu">Ayar dosyası <code>bilimsel-sekil-harita</code> skill’inin <code>harita_ayar.json</code> biçimiyle uyumludur; skill’in ürettiği ayarı da buradan açabilirsiniz.</p>
-      </div>
-    </details>
     <footer class="kunye">Sınırlar: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO). Çizim tamamen tarayıcınızda yapılır; veriler hiçbir sunucuya gönderilmez.</footer>
   </aside>
 

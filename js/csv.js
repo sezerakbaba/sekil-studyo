@@ -78,3 +78,54 @@ export function noktaCsvOku(metin) {
   const disarda = noktalar.filter((p) => p.lon < 25 || p.lon > 45.5 || p.lat < 35 || p.lat > 42.5).length;
   return { noktalar, hatalar, takas, utm, disarda, sutunlar: Object.keys(sutun) };
 }
+
+// İl/ilçe tablosu: her satır bir birim (il ya da ilçe), tabakası ve örnek sayısı.
+// Türkiye haritasında "il" sütunu, çalışma alanı haritasında "ilçe" (ve ayırt etmek için "il") sütunu kullanılır.
+const TABLO_DESEN = {
+  ilce: [/^(ilce|ilce adi|district|ilce_adi)$/],
+  il: [/^(il|il adi|province|il_adi|sehir|city)$/],
+  ad: [/^(ad|adi|name|birim|yer)$/],
+  tabaka: [/^(tabaka|grup|group|sinif|class|kategori|category|stratum|strata|risk|risk grubu)$/],
+  n: [/^(n|sayi|ornek sayisi|ornek_sayisi|ornek|adet|count|numune sayisi)$/],
+};
+export function tabloCsvOku(metin) {
+  const satirlar = metin.replace(/^\uFEFF/, '').split(/\r?\n/).filter((s) => s.trim());
+  if (satirlar.length < 2) throw new Error('Dosyada başlık satırı ve en az bir veri satırı olmalı.');
+  const ilk = satirlar[0];
+  const ayirici = [';', '\t', ','].reduce((a, b) => (ilk.split(b).length > ilk.split(a).length ? b : a));
+  const baslik = satirBol(ilk, ayirici).map(baslikSade);
+  const sutun = {};
+  const kullanilan = new Set();
+  for (const [k, desenler] of Object.entries(TABLO_DESEN)) {
+    for (const re of desenler) {
+      const i = baslik.findIndex((b, j) => !kullanilan.has(j) && re.test(b));
+      if (i >= 0) { sutun[k] = i; kullanilan.add(i); break; }
+    }
+  }
+  if (sutun.il === undefined && sutun.ilce === undefined && sutun.ad === undefined) {
+    throw new Error(`İl ya da ilçe sütunu bulunamadı. Başlıklar: ${baslik.join(', ')}. "il" (ve gerekiyorsa "ilce"), "tabaka", "n" adlarını kullanın.`);
+  }
+  if (sutun.tabaka === undefined && sutun.n === undefined) throw new Error('"tabaka" ya da "n" sütunu bulunamadı.');
+  const kayitlar = [], hatalar = [];
+  for (let i = 1; i < satirlar.length; i++) {
+    const h = satirBol(satirlar[i], ayirici);
+    const al = (k) => (sutun[k] !== undefined ? (h[sutun[k]] || '').trim() : '');
+    const k = { il: al('il'), ilce: al('ilce') || al('ad'), tabaka: al('tabaka') };
+    const nHam = al('n').replace(',', '.');
+    if (nHam !== '') {
+      const n = Number(nHam);
+      if (!Number.isFinite(n) || n < 0) { hatalar.push(i + 1); continue; }
+      k.n = n;
+    }
+    if (!k.il && !k.ilce) continue;
+    if (!k.tabaka && k.n === undefined) continue;   // boş satır (şablondan kalan)
+    kayitlar.push(k);
+  }
+  return { kayitlar, hatalar, sutunlar: Object.keys(sutun) };
+}
+
+// Excel (Türkçe) için ; ayırıcılı, BOM'lu CSV
+export function csvYaz(basliklar, satirlar) {
+  const alan = (v) => { const s = v === undefined || v === null ? '' : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return '\uFEFF' + [basliklar, ...satirlar].map((r) => r.map(alan).join(';')).join('\r\n') + '\r\n';
+}

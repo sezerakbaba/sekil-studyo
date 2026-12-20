@@ -1,5 +1,5 @@
 // Harita durumu: varsayılanlar, ayar dosyası (harita.py harita_ayar.json ile uyumlu) okuma/yazma.
-import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler } from './veri.js';
+import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js';
 
 export const SURUM = '0.1.0';
 
@@ -20,6 +20,7 @@ export function varsayilan() {
     surum: SURUM,
     dil: 'tr',               // şekil dili: tr | en (arayüz Türkçe kalır)
     dergi: null,             // { id, gen } — js/kontrol.js DERGILER
+    kapsam: 'ilce',          // ilce: seçili illerin ilçeleri | turkiye: Türkiye'nin tamamı, birim il
     iller: [],
     boyut: { gen: 16.5, yuk: 14, oto: true },
     duzen: 'tek',            // tek | buyutec_dikey | buyutec_yatay | buyutec_tr_dikey | buyutec_tr_yatay
@@ -82,6 +83,7 @@ function temizle(d, v) {
   d.iller = Array.isArray(d.iller) ? [...new Set(d.iller.filter((k) => typeof k === 'string' && (!VERI.iller.length || VERI.ilKod[k])))] : [];
   d.boyut = { gen: sayi(d.boyut.gen, 6, 30, v.boyut.gen), yuk: sayi(d.boyut.yuk, 5, 30, v.boyut.yuk), oto: !!d.boyut.oto };
   d.dil = secenek(d.dil, ['tr', 'en'], 'tr');
+  d.kapsam = secenek(d.kapsam, ['ilce', 'turkiye'], 'ilce');
   d.dergi = d.dergi && typeof d.dergi === 'object' && typeof d.dergi.id === 'string' ? { id: d.dergi.id, gen: sayi(d.dergi.gen, 6, 30, null) } : null;
   d.duzen = secenek(d.duzen, ['tek', 'buyutec_dikey', 'buyutec_yatay', 'buyutec_tr_dikey', 'buyutec_tr_yatay'], v.duzen);
   d.alanlar = { mod: secenek(d.alanlar.mod, ['oto', 'tek', 'ayri'], 'oto'), dizilim: secenek(d.alanlar.dizilim, ['oto', 'yan', 'alt'], 'oto'), baslik: d.alanlar.baslik !== false };
@@ -152,11 +154,24 @@ function temizle(d, v) {
 const VARSAYILAN_METIN = [
   ['lejant.baslik', 'Örnekleme tabakası (n = örnek sayısı)', 'Sampling stratum (n = number of samples)'],
   ['lejant.bos', 'Örnekleme yapılmayan ilçe', 'District not sampled'],
+  ['lejant.bos', 'Örnekleme yapılmayan il', 'Province not sampled'],
   ['kaynak', 'İl/ilçe sınırları: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO).',
     'Province/district boundaries: General Command of Mapping (Türkiye), OCHA COD-AB Türkiye (HDX, CC BY-IGO).'],
 ];
 const VARSAYILAN_TABAKA = [['Yüksek risk', 'High risk'], ['Orta risk', 'Medium risk'], ['Düşük risk', 'Low risk'], ['Karşılaştırma', 'Comparison']];
 const VARSAYILAN_GRUP = [['Örnekleme noktası', 'Sampling site'], ['Kan örneği', 'Blood sample'], ['Dışkı örneği', 'Faecal sample']];
+
+// Harita türünü değiştir: iki türün verisi ayrı anahtarlarla saklandığından kaybolmaz; yalnız varsayılan
+// "boş birim" lejant satırı ilçe ↔ il olarak çevrilir.
+const BOS_METIN = { ilce: { tr: 'Örnekleme yapılmayan ilçe', en: 'District not sampled' }, turkiye: { tr: 'Örnekleme yapılmayan il', en: 'Province not sampled' } };
+export function kapsamUygula(d, kapsam) {
+  if (d.kapsam === kapsam) return d;
+  const eski = BOS_METIN[d.kapsam] || BOS_METIN.ilce, yeni = BOS_METIN[kapsam];
+  for (const dil of ['tr', 'en']) if (d.lejant.bos === eski[dil]) d.lejant.bos = yeni[dil];
+  d.kapsam = kapsam;
+  d.gorunum.ofset = [0, 0];
+  return d;
+}
 
 export function dilUygula(d, dil) {
   if (d.dil === dil) return d;
@@ -188,6 +203,34 @@ export function dilUygula(d, dil) {
 
 // ---------- dışa: ayar dosyası ----------
 export function ayarDosyasi(d) {
+  if (turkiyeMi(d)) {
+    // Türkiye haritası: il verisi il adıyla; tam durum "site" bloğunda
+    const iller = {};
+    for (const c of ilBirimleri()) {
+      const e = d.ilceler[c.anahtar];
+      if (!e) continue;
+      const o = {};
+      if (e.tabaka) o.tabaka = e.tabaka;
+      if (e.n !== undefined && e.n !== null && e.n !== '') o.n = Number(e.n);
+      if (e.konum) o.konum = e.konum;
+      if (e.etiket) o.etiket = e.etiket;
+      if (Object.keys(o).length) iller[c.ad] = o;
+    }
+    return {
+      _aciklama: 'Şekil Stüdyosu Türkiye (il bazında) haritası ayarı. "iller" il verisidir; "site" bloğu editörün tam durumudur.',
+      ulke: 'TUR',
+      kapsam: 'turkiye',
+      boyut_cm: [d.boyut.gen, Number(d.boyut.yuk.toFixed(2))],
+      tabakalar: Object.fromEntries(d.tabakalar.map((t) => [t.ad, t.renk])),
+      bos_il_etiketi: d.lejant.bos,
+      lejant_basligi: d.lejant.baslik,
+      iller,
+      noktalar: d.noktalar.map((p) => ({ ...(p.ad ? { ad: p.ad } : {}), lon: p.lon, lat: p.lat, grup: p.grup })),
+      nokta_gruplari: d.gruplar,
+      kaynak: d.kaynak,
+      site: d,
+    };
+  }
   const ilceler = seciliIlceler(d.iller);
   const sayac = {};
   for (const c of ilceler) sayac[c.ad] = (sayac[c.ad] || 0) + 1;

@@ -1,11 +1,19 @@
 # Şekil Stüdyosu — çalışma alanı haritası (v0.1.0)
 
-*Browser-based study-area map editor for Türkiye (province/district strata, sampling points, inset, scale bar); exports SVG, PNG (300/600 dpi) and PDF. Interface currently in Turkish.*
+*Browser-based study-area map editor for Türkiye: district maps of selected provinces or a province-level map of the whole country (sampling strata, sampling points, inset, scale bar); exports SVG, PNG, TIFF and PDF. Interface currently in Turkish.*
 
 Türkiye il/ilçe çalışma alanı haritasını tarayıcıda hazırlayan statik site. Sunucu kodu yok; çizim, CSV okuma ve
 dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönderilmez.
 
 ## Ne yapar
+- **İki harita türü** (panelin en üstündeki “Harita” bölümü; yeni harita, kurgusal örnek, ayar aç/kaydet de orada):
+  - *Çalışma alanı:* seçili illerin ilçeleri boyanır.
+  - *Türkiye, il bazında:* 81 ilin tamamı; her il bir birimdir. İllere tabaka ve n atanır, il adları çakışmadan yazılır,
+    deniz adları ve ülke sınırı çizilir, noktalar Türkiye'nin her yerine eklenebilir. Konum eki ve büyüteç bu türde yoktur.
+  - İki türün verisi ayrı saklanır; tür değiştirmek ötekini silmez.
+- **İl/ilçe tablosu (CSV):** “Şablon indir” birimlerin listesini (`il;tabaka;n` ya da `il;ilce;tabaka;n`) Excel'e uygun
+  verir; doldurup “Tablo yükle” ile açınca tabaka ve n yazılır, tabloda olup listede olmayan tabaka yeni tabaka olarak
+  açılır. Kısa il adları (Afyon, Urfa, Maraş, Antep, İçel) tanınır; bulunamayan adlar bildirilir.
 - İl seç (açılır listeden, birden çok il olabilir); komşu iller gri, adları görünen parçalarına yazılır.
 - Her ilin sınırına ayrı renk (il çipindeki renk kutusu ya da tek tıkla “Her ile farklı renk”: renk körlüğüne dayanıklı
   Okabe-Ito renkleri); renkler farklıysa lejantta il adlarıyla ayrı satır olur, konum eki ve Türkiye panelinde her il

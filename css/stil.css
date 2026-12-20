@@ -1,4 +1,6 @@
 [hidden] { display: none !important; }   /* .satir gibi display verilen öğelerde de gizlensin */
+/* harita türüne göre görünen denetimler */
+body[data-kapsam="turkiye"] .yalniz-ilce { display: none !important; }
 
 :root {
   --zemin: #eceae4;

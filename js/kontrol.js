@@ -1,5 +1,5 @@
 // Dergi ön ayarları, nokta denetimi ve dışa aktarma öncesi kontrol.
-import { VERI } from './veri.js';
+import { VERI, turkiyeMi, etkinIller, birimAnahtariMi } from './veri.js';
 import { cokgenIcinde } from './geo.js';
 
 // Genişlikler cm. dogrulandi: değerler yayıncının yazar rehberinden okundu (GELISTIRME-PLANI.md §1);
@@ -34,8 +34,8 @@ export function yaziAraligi(d) {
   if (d.kaynak) kucuk.push(5.8);
   if (d.ogeler.koordinat) kucuk.push(6);
   if (d.ogeler.nokta_etiketi && d.noktalar.some((p) => p.ad)) kucuk.push(5.8);
-  if (d.duzen !== 'tek' && d.ogeler.deniz_adlari) kucuk.push(5.8);
-  const buyuk = [6.6, d.lejant.acik && d.lejant.baslik ? 6.6 * 1.04 : 0, d.iller.length > 1 && d.alanlar?.mod !== 'tek' && d.alanlar?.baslik !== false ? 7 : 0];   // panel başlığı   // kuzey oku harfi ve panel harfleri sembol sayılır
+  if (!turkiyeMi(d) && d.duzen !== 'tek' && d.ogeler.deniz_adlari) kucuk.push(5.8);
+  const buyuk = [6.6, d.lejant.acik && d.lejant.baslik ? 6.6 * 1.04 : 0, !turkiyeMi(d) && d.iller.length > 1 && d.alanlar?.mod !== 'tek' && d.alanlar?.baslik !== false ? 7 : 0];   // panel başlığı   // kuzey oku harfi ve panel harfleri sembol sayılır
   return { min: Math.min(...kucuk) * fs, max: Math.max(...buyuk) * fs };
 }
 
@@ -57,7 +57,7 @@ export function dergiUygula(d, id, gen) {
 
 // Her nokta hangi ilde? Seçili illerin dışındakiler ve Türkiye dışındakiler sayılır.
 export function noktaDenetimi(d) {
-  const sec = new Set(d.iller);
+  const sec = new Set(etkinIller(d));
   const sonuc = { disarda: 0, turkiyeDisi: 0, iller: {} };
   for (const p of d.noktalar) {
     const il = VERI.iller.find((x) => p.lon >= x.bbox[0] && p.lon <= x.bbox[2] && p.lat >= x.bbox[1] && p.lat <= x.bbox[3] && cokgenIcinde(p.lon, p.lat, x.g));
@@ -96,7 +96,7 @@ const AYIRT_ESIGI = 12;   // bu ΔE'nin altındaki iki renk küçük alanlarda k
 // Haritada yan yana duran renkler (kullanılan tabakalar ve boş ilçe) normal görüşte ve üç renk körlüğü türünde
 // karşılaştırılır; en kötü çift döner.
 export function renkDenetimi(d) {
-  const kullanilan = new Set(Object.values(d.ilceler).map((e) => e.tabaka).filter(Boolean));
+  const kullanilan = new Set(Object.entries(d.ilceler).filter(([a]) => birimAnahtariMi(d, a)).map(([, e]) => e.tabaka).filter(Boolean));
   const renkler = d.tabakalar.filter((t) => kullanilan.has(t.ad)).map((t) => [t.ad, t.renk]);
   if (renkler.length && d.lejant.bos) renkler.push([d.lejant.bos, d.renk.bos]);
   const sorunlar = [];
@@ -124,7 +124,8 @@ export function onKontrol(d, cizim) {
   const tamam = (metin) => out.push({ tur: 'tamam', metin });
   const uyari = (metin) => out.push({ tur: 'uyari', metin });
   const bilgi = (metin) => out.push({ tur: 'bilgi', metin });
-  if (!d.iller.length || !cizim?.f) return out;
+  if (!etkinIller(d).length || !cizim?.f) return out;
+  const birim = turkiyeMi(d) ? 'il' : 'ilçe';
   const dg = d.dergi && DERGILER[d.dergi.id];
   const Wcm = d.boyut.gen, Hcm = cizim.H / (96 / 2.54);
 
@@ -150,12 +151,13 @@ export function onKontrol(d, cizim) {
   if (dg?.maxPt && max > dg.maxPt + 0.05) uyari(`En büyük yazı ${pt(max)} pt; ${dg.ad} en çok ${dg.maxPt} pt öneriyor.`);
   // ilçe adları
   const rp = cizim.rapor || { gizli: [] };
-  if (rp.gizli.length) uyari(`${rp.gizli.length} ilçe adı sığmadığı için gizlendi (${rp.gizli.slice(0, 5).join(', ')}${rp.gizli.length > 5 ? '…' : ''}). İlçeye tıklayıp adı yerleştirin ya da "Yalnız örneklenenler"i seçin.`);
+  if (rp.gizli.length) uyari(`${rp.gizli.length} ${birim} adı sığmadığı için gizlendi (${rp.gizli.slice(0, 5).join(', ')}${rp.gizli.length > 5 ? '…' : ''}). ${turkiyeMi(d) ? 'İle' : 'İlçeye'} tıklayıp adı yerleştirin, yazı ölçeğini küçültün ya da "Yalnız örneklenenler"i seçin.`);
   // noktalar
   if (d.noktalar.length) {
     const nd = noktaDenetimi(d);
-    if (nd.disarda) uyari(`${nd.disarda} nokta seçili illerin dışında: ${noktaOzeti(nd)}. Koordinatları ya da il seçimini kontrol edin.`);
-    else tamam(`${d.noktalar.length} noktanın hepsi seçili illerin içinde.`);
+    const yer = turkiyeMi(d) ? 'Türkiye sınırının' : 'seçili illerin';
+    if (nd.disarda) uyari(`${nd.disarda} nokta ${yer} dışında: ${noktaOzeti(nd)}. Koordinatları${turkiyeMi(d) ? '' : ' ya da il seçimini'} kontrol edin.`);
+    else tamam(`${d.noktalar.length} noktanın hepsi ${turkiyeMi(d) ? 'Türkiye sınırı' : 'seçili illerin'} içinde.`);
     bilgi('Noktalar kesin konumlarıyla çiziliyor. Çiftlik ya da hane düzeyindeyse yayımlamadan önce konumu gizlemeyi (maskelemeyi) düşünün.');
   }
   // renkler

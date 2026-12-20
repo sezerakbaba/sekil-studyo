@@ -14,6 +14,10 @@ export function svgIndir(svg, ad) {
   indir(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n', svg], { type: 'image/svg+xml' }), ad + '.svg');
 }
 
+export function metinIndir(metin, ad, tip = 'text/csv') {
+  indir(new Blob([metin], { type: tip + ';charset=utf-8' }), ad);
+}
+
 export function jsonIndir(obj, ad) {
   indir(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }), ad + '.json');
 }

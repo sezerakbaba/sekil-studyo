@@ -38,9 +38,13 @@ export async function ilceleriYukle(kod) {
   return d.ilceler;
 }
 
+// tablolarda sık görülen kısa ya da eski il adları
+const IL_TAKMA = { afyon: 'afyonkarahisar', maras: 'kahramanmaras', 'k.maras': 'kahramanmaras', 'k. maras': 'kahramanmaras', urfa: 'sanliurfa', 's.urfa': 'sanliurfa', antep: 'gaziantep', icel: 'mersin' };
 export function ilBul(ad) {
-  const a = ascii(ad);
-  return VERI.iller.find((il) => ascii(il.ad) === a || il.kod === a) || null;
+  let a = ascii(ad).replace(/\s+(ili|il)$/, '');
+  if (IL_TAKMA[a]) a = IL_TAKMA[a];
+  const sade = (x) => x.replace(/[^a-z0-9]/g, '');
+  return VERI.iller.find((il) => ascii(il.ad) === a || il.kod === a || sade(ascii(il.ad)) === sade(a)) || null;
 }
 
 // harita.py ayarındaki ilçe adını seçili illerin ilçeleriyle eşleştir
@@ -66,3 +70,27 @@ export function ilceBul(ad, kodlar) {
 export function seciliIlceler(kodlar) {
   return kodlar.flatMap((k) => VERI.ilceler[k] || []);
 }
+
+// ---------- harita türü ----------
+// kapsam 'ilce': seçili illerin ilçeleri boyanır (çalışma alanı haritası).
+// kapsam 'turkiye': Türkiye'nin tamamı, birim il; il verisi d.ilceler içinde 'il:<kod>' anahtarıyla tutulur
+// (ilçe anahtarları '<kod>/<ad>' biçiminde olduğundan karışmaz; iki türün verisi yan yana saklanır).
+export const IL_ONEK = 'il:';
+export const turkiyeMi = (d) => d.kapsam === 'turkiye';
+let _ilBirim = null;
+export function ilBirimleri() {
+  if (!_ilBirim || _ilBirim.length !== VERI.iller.length) {
+    _ilBirim = VERI.iller.map((il) => ({ ad: il.ad, kod: il.kod, anahtar: IL_ONEK + il.kod, g: il.g, p: il.p, kutu: il.bbox, il: true }));
+  }
+  return _ilBirim;
+}
+// haritada boyanan birimler: ilçeler ya da (Türkiye haritasında) iller
+export function birimler(d) {
+  return turkiyeMi(d) ? ilBirimleri() : seciliIlceler(d.iller);
+}
+// haritanın kapsadığı iller
+export function etkinIller(d) {
+  return turkiyeMi(d) ? VERI.iller.map((il) => il.kod) : d.iller;
+}
+// d.ilceler'deki bir anahtar şu anki harita türüne mi ait?
+export const birimAnahtariMi = (d, a) => (turkiyeMi(d) ? a.startsWith(IL_ONEK) : !a.startsWith(IL_ONEK));

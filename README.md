@@ -6,7 +6,9 @@ Türkiye il/ilçe çalışma alanı haritasını tarayıcıda hazırlayan statik
 dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönderilmez.
 
 ## Ne yapar
-- İl seç (birden çok il olabilir); komşu iller gri, adları görünen parçalarına yazılır.
+- İl seç (açılır listeden, birden çok il olabilir); komşu iller gri, adları görünen parçalarına yazılır.
+- Her ilin sınırına ayrı renk (il çipindeki renk kutusu); renkler farklıysa lejantta il adlarıyla ayrı satır.
+  İlçe sınırı rengi de ayarlanabilir.
 - Örnekleme tabakaları (ad + renk, sıra = lejant sırası, hazır paletler); ilçeye tabaka ve n ata
   — listeden ya da üst çubuktaki **Boya** moduyla haritaya tıklayarak.
 - Örnekleme noktaları: CSV yükle (`boylam`, `enlem`, isteğe bağlı `grup`, `ad`; `;` ya da `,` ayırıcı, ondalık virgül olur,

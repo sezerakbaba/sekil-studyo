@@ -65,6 +65,9 @@ hr { border: 0; border-top: 1px solid var(--cizgi); margin: 4px 0; width: 100%; 
 
 .cipler { display: flex; gap: 6px; flex-wrap: wrap; }
 .cip { display: inline-flex; align-items: center; gap: 4px; background: var(--vurgu-acik); color: #134a7a; border-radius: 999px; padding: 2px 4px 2px 10px; font-weight: 550; }
+.panel .cip input[type="color"] { width: 18px; height: 18px; padding: 0; border: 1px solid #b8c7d6; border-radius: 50%; overflow: hidden; }
+.panel .cip input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.panel .cip input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .panel .cip button { border: 0; background: transparent; padding: 0 6px; font-size: 14px; color: #134a7a; }
 
 .tabaka, .grup { display: flex; gap: 5px; align-items: center; }

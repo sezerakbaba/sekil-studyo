@@ -149,10 +149,10 @@ export function ciz(d, ui = null) {
     const e = d.ilceler[c.anahtar] || {};
     const renk = (e.tabaka && tabakaRenk[e.tabaka]) || d.renk.bos;
     const secili = ui && ui.secili === c.anahtar;
-    o.push(`<path d="${yol(c.g, f, 2)}" fill="${renk}" stroke="#8a8a8a" stroke-width="0.5" stroke-linejoin="round"${da(`data-ilce="${esc(c.anahtar)}" class="ilce${secili ? ' secili' : ''}"`)}/>`);
+    o.push(`<path d="${yol(c.g, f, 2)}" fill="${renk}" stroke="${d.renk.ilce_sinir}" stroke-width="0.5" stroke-linejoin="round"${da(`data-ilce="${esc(c.anahtar)}" class="ilce${secili ? ' secili' : ''}"`)}/>`);
   }
   // il sınırları
-  for (const k of d.iller) o.push(`<path d="${yol(VERI.ilKod[k].g, f, 2)}" fill="none" stroke="#222" stroke-width="1.2" stroke-linejoin="round" pointer-events="none"/>`);
+  for (const k of d.iller) o.push(`<path d="${yol(VERI.ilKod[k].g, f, 2)}" fill="none" stroke="${ilSinirRengi(d, k)}" stroke-width="1.2" stroke-linejoin="round" pointer-events="none"/>`);
   if (ui && ui.secili) {
     const c = ilceler.find((x) => x.anahtar === ui.secili);
     if (c) o.push(`<path d="${yol(c.g, f, 2)}" fill="none" stroke="#1f6fb2" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`);
@@ -439,8 +439,16 @@ function lejant(d, ilceler, fs) {
   for (const p of d.noktalar) sayi[p.grup] = (sayi[p.grup] || 0) + 1;
   for (const g of d.gruplar) if (sayi[g.ad]) satirlar.push({ tip: 'nokta', g, ad: g.ad + (d.lejant.n ? ` (n = ${sayi[g.ad]})` : '') });
   if (d.lejant.sinirlar) {
-    satirlar.push({ tip: 'cizgi', w: 1.2, renk: '#222', ad: 'İl sınırı' });
-    satirlar.push({ tip: 'cizgi', w: 0.5, renk: '#8a8a8a', ad: 'İlçe sınırı' });
+    // tüm iller aynı renkteyse tek satır, değilse her renk için il adlarıyla bir satır
+    const renkIller = new Map();
+    for (const k of d.iller) {
+      const rk = ilSinirRengi(d, k).toLowerCase();
+      if (!renkIller.has(rk)) renkIller.set(rk, []);
+      renkIller.get(rk).push(VERI.ilKod[k].ad);
+    }
+    if (renkIller.size <= 1) satirlar.push({ tip: 'cizgi', w: 1.2, renk: [...renkIller.keys()][0] || d.renk.il_sinir, ad: 'İl sınırı' });
+    else for (const [rk, adlar] of renkIller) satirlar.push({ tip: 'cizgi', w: 1.2, renk: rk, ad: `İl sınırı (${adlar.join(', ')})` });
+    satirlar.push({ tip: 'cizgi', w: 0.5, renk: d.renk.ilce_sinir, ad: 'İlçe sınırı' });
   }
   const pad = 5;
   const baslikPx = px * 1.04;
@@ -460,6 +468,10 @@ function lejant(d, ilceler, fs) {
   }
   const h = y + pad - 2;
   return { w, h, svg: `<rect x="0" y="0" width="${r(w)}" height="${r(h)}" fill="#ffffff" fill-opacity="0.94" stroke="#9a9a94" stroke-width="0.6"/>${o.join('')}` };
+}
+
+export function ilSinirRengi(d, kod) {
+  return d.il_sinir_renk?.[kod] || d.renk.il_sinir || '#222222';
 }
 
 // ---------- konum eki (Türkiye) ----------

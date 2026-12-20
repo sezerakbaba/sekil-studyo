@@ -39,7 +39,8 @@ export function varsayilan() {
     yerlesim: { lejant: null, olcek: null, kuzey: null, inset: null },
     inset_gen: 0.27,
     yazi: 1,
-    renk: { arka: '#dfe8ef', komsu: '#e9e9e6', bos: '#ffffff', yabanci: '#d9d8d2' },
+    renk: { arka: '#dfe8ef', komsu: '#e9e9e6', bos: '#ffffff', yabanci: '#d9d8d2', il_sinir: '#222222', ilce_sinir: '#8a8a8a' },
+    il_sinir_renk: {},        // il koduna göre sınır rengi (yoksa renk.il_sinir)
     kaynak: 'İl/ilçe sınırları: Harita Genel Komutanlığı, OCHA COD-AB Türkiye (HDX, CC BY-IGO).',
   };
 }

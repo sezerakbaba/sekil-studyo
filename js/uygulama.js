@@ -1,7 +1,7 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
 import { VERI, illeriYukle, ilceleriYukle, ilBul, seciliIlceler } from './veri.js';
 import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI } from './durum.js';
-import { ciz, CM } from './ciz.js';
+import { ciz, CM, ilSinirRengi } from './ciz.js';
 import { cokgenIcinde } from './geo.js';
 import { svgIndir, pngIndir, pdfYazdir, jsonIndir } from './disa.js';
 import { noktaCsvOku } from './csv.js';
@@ -94,8 +94,18 @@ new ResizeObserver(olcekle).observe($('#sahne'));
 function panelleriKur() {
   // iller
   const cip = $('#il-cipler');
-  cip.replaceChildren(...D.iller.map((k) => h('span', { class: 'cip' }, VERI.ilKod[k].ad,
+  cip.replaceChildren(...D.iller.map((k) => h('span', { class: 'cip' },
+    h('input', { type: 'color', value: ilSinirRengi(D, k), title: `${VERI.ilKod[k].ad} il sınırı rengi`, 'aria-label': `${VERI.ilKod[k].ad} il sınırı rengi`,
+      oninput: (e) => degistir((d) => { d.il_sinir_renk = { ...d.il_sinir_renk, [k]: e.target.value }; }) }),
+    VERI.ilKod[k].ad,
     h('button', { type: 'button', 'aria-label': `${VERI.ilKod[k].ad} ilini çıkar`, onclick: () => ilCikar(k) }, '×'))));
+  $('#il-renk-ipucu').hidden = !D.iller.length;
+  // il listesi: Türkçe alfabe sırası, seçili iller pasif
+  const sec = new Set(D.iller);
+  $('#il-sec').replaceChildren(h('option', { value: '' }, D.iller.length ? 'Başka il ekleyin…' : 'İl seçin…'),
+    ...[...VERI.iller].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map((il) => h('option', { value: il.kod, disabled: sec.has(il.kod) }, il.ad)));
+  const ortak = new Set(D.iller.map((k) => ilSinirRengi(D, k).toLowerCase()));
+  $('#il-sinir-hepsi').value = ortak.size === 1 ? [...ortak][0] : D.renk.il_sinir;
   $('#gen').value = D.boyut.gen;
   $('#oto').checked = D.boyut.oto;
   $('#pay').value = D.gorunum.pay;
@@ -229,7 +239,7 @@ function grupSil(i) {
 
 // ---------- il ekle / çıkar ----------
 async function ilEkle(ad) {
-  const il = ilBul(ad);
+  const il = VERI.ilKod[ad] || ilBul(ad);
   if (!il) return bildir(`“${ad}” adlı il bulunamadı.`, 'hata');
   if (D.iller.includes(il.kod)) return;
   await ilceleriYukle(il.kod);
@@ -239,6 +249,7 @@ function ilCikar(kod) {
   degistir((d) => {
     d.iller = d.iller.filter((k) => k !== kod);
     for (const a of Object.keys(d.ilceler)) if (a.startsWith(kod + '/')) delete d.ilceler[a];
+    if (d.il_sinir_renk?.[kod]) { d.il_sinir_renk = { ...d.il_sinir_renk }; delete d.il_sinir_renk[kod]; }
     d.gorunum.ofset = [0, 0];
   }, { panel: true, gecmisZorla: true });
   if (U.secili?.startsWith(kod + '/')) U.secili = null;
@@ -381,8 +392,9 @@ for (const dpi of [300, 600]) {
 $('#pdf').addEventListener('click', () => { const c = disaHazir(); if (c) { pdfYazdir(c.svg, c.W, c.H, dosyaAdi()); bildir('Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin; kenar boşluğu “Yok”.'); } });
 
 // ---------- panel olayları ----------
-$('#il-ara').addEventListener('change', async (e) => { const v = e.target.value.trim(); if (v) { await ilEkle(v); e.target.value = ''; } });
-$('#il-ara').addEventListener('keydown', async (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v) { await ilEkle(v); e.target.value = ''; } } });
+$('#il-sec').addEventListener('change', async (e) => { const v = e.target.value; e.target.value = ''; if (v) await ilEkle(v); });
+// tüm illerin sınır rengi: genel rengi değiştirir, ile özel renkleri temizler
+$('#il-sinir-hepsi').addEventListener('input', (e) => degistir((d) => { d.renk.il_sinir = e.target.value; d.il_sinir_renk = {}; }, { panel: true }));
 $('#gen').addEventListener('change', (e) => degistir((d) => (d.boyut.gen = Math.min(30, Math.max(6, Number(e.target.value) || 16.5)))));
 $('#yuk').addEventListener('change', (e) => degistir((d) => (d.boyut.yuk = Math.min(30, Math.max(5, Number(e.target.value) || 14)))));
 $('#oto').addEventListener('change', (e) => degistir((d) => (d.boyut.oto = e.target.checked)));
@@ -514,7 +526,6 @@ async function ornekYukle() {
     kagit.textContent = 'Sınır verisi yüklenemedi: ' + err.message;
     return;
   }
-  $('#il-listesi').replaceChildren(...VERI.iller.map((il) => h('option', { value: il.ad })));
   const kayit = localStorage.getItem(ANAHTAR);
   if (kayit) {
     try {

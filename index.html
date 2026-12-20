@@ -33,10 +33,10 @@
       <summary>Çalışma alanı</summary>
       <div class="alan">
         <label class="satir"><span>İl ekle</span>
-          <input id="il-ara" list="il-listesi" placeholder="İl adı yazın…" autocomplete="off">
-          <datalist id="il-listesi"></datalist>
+          <select id="il-sec"><option value="">İl seçin…</option></select>
         </label>
         <div id="il-cipler" class="cipler"></div>
+        <p class="ipucu" id="il-renk-ipucu" hidden>Çipteki renk kutusu o ilin sınır rengidir.</p>
         <div class="izgara2">
           <label>Genişlik (cm)<input type="number" id="gen" min="6" max="30" step="0.1"></label>
           <label>Yükseklik (cm)<input type="number" id="yuk" min="5" max="30" step="0.1"></label>
@@ -121,6 +121,8 @@
           <label>Komşu il<input type="color" data-yol="renk.komsu"></label>
           <label>Boş ilçe<input type="color" data-yol="renk.bos"></label>
           <label>Yabancı ülke<input type="color" data-yol="renk.yabanci"></label>
+          <label>İl sınırı<input type="color" id="il-sinir-hepsi" title="Tüm seçili illerin sınır rengi"></label>
+          <label>İlçe sınırı<input type="color" data-yol="renk.ilce_sinir"></label>
         </div>
         <label class="satir"><span>Kaynak satırı</span><textarea rows="2" data-yol="kaynak"></textarea></label>
         <button type="button" class="kucuk" id="yerlesim-sifirla">Öğe konumlarını sıfırla</button>

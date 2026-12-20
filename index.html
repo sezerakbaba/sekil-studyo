@@ -83,7 +83,7 @@
           <button type="button" class="kucuk" id="n-say">n’yi noktalardan say</button>
           <button type="button" class="kucuk tehlike" id="nokta-sil">Tümünü sil</button>
         </div>
-        <p class="ipucu">Sütunlar: <code>boylam</code>, <code>enlem</code> (ondalık derece), isteğe bağlı <code>grup</code> ve <code>ad</code>. Excel’de “CSV olarak kaydet”. Dosya bilgisayarınızdan çıkmaz.</p>
+        <p class="ipucu">Sütunlar: <code>boylam</code>, <code>enlem</code> (ondalık derece ya da 37°43′12″K biçimi; UTM metre değil), isteğe bağlı <code>grup</code> ve <code>ad</code>. Excel’de “CSV olarak kaydet”. Dosya bilgisayarınızdan çıkmaz.</p>
         <div id="nokta-ozet" class="ipucu"></div>
         <div id="gruplar"></div>
       </div>
@@ -96,6 +96,7 @@
         <label class="satir"><span>Lejant başlığı</span><input data-yol="lejant.baslik"></label>
         <label class="satir"><span>Boş ilçe satırı</span><input data-yol="lejant.bos" placeholder="(boş bırakılırsa gösterilmez)"></label>
         <label class="onay"><input type="checkbox" data-yol="lejant.n"> Lejantta toplam n</label>
+        <label class="onay"><input type="checkbox" data-yol="lejant.kullanilmayan"> Hiçbir ilçeye atanmamış tabakaları da göster</label>
         <label class="onay"><input type="checkbox" data-yol="lejant.sinirlar"> İl/ilçe sınırı satırları</label>
         <hr>
         <label class="satir"><span>İlçe adları</span>

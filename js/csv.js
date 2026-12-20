@@ -1,19 +1,25 @@
 // Örnekleme noktası CSV'si: ayırıcıyı ve sütunları kendisi bulur. Dosya yalnızca tarayıcıda okunur.
 import { ascii } from './veri.js';
 
+// Her alan için önce güçlü, sonra zayıf adlar denenir; bir sütun yalnızca bir alana atanır.
+// "n" (örnek sayısı) ve "e" bilerek yok: sayım sütunu enlem sanılmasın.
 const DESEN = {
-  lon: /^(lon|lng|long|longitude|boylam|x|dogu|e|east|boylam \(x\))$/,
-  lat: /^(lat|latitude|enlem|y|kuzey|n|north|enlem \(y\))$/,
-  grup: /^(grup|group|tabaka|tur|kategori|sinif|tip|type|turu)$/,
-  ad: /^(ad|adi|name|kod|id|no|numune|numune no|ornek|ornek no|nokta|etiket|label)$/,
+  lon: [/^(lon|lng|long|longitude|boylam|dogu|east|easting_dd|boylam_dd|longitude_dd)$/, /^(x|lon_dd|lng_dd)$/],
+  lat: [/^(lat|latitude|enlem|kuzey|north|enlem_dd|latitude_dd)$/, /^(y|lat_dd)$/],
+  grup: [/^(grup|group|tabaka|kategori|sinif|tur|turu|tip|type)$/],
+  ad: [/^(ad|adi|name|numune|numune no|ornek|ornek no|ornek adi|nokta|etiket|label|kod|id|no)$/],
 };
+
+// "Latitude (DD)", "Enlem [°]" gibi birimli başlıkları sadeleştir
+const baslikSade = (s) => ascii(s).replace(/[([].*?[)\]]/g, '').replace(/[°º]/g, '').replace(/\s+/g, ' ').trim();
 
 function satirBol(satir, ayirici) {
   const out = [];
   let cur = '', tirnak = false;
   for (let i = 0; i < satir.length; i++) {
     const ch = satir[i];
-    if (ch === '"') { if (tirnak && satir[i + 1] === '"') { cur += '"'; i++; } else tirnak = !tirnak; }
+    // tırnak yalnızca alan başında açılır: 37°43'12"N gibi saniye işaretleri alanı bozmasın
+    if (ch === '"' && (tirnak || cur.trim() === '')) { if (tirnak && satir[i + 1] === '"') { cur += '"'; i++; } else tirnak = !tirnak; }
     else if (ch === ayirici && !tirnak) { out.push(cur); cur = ''; }
     else cur += ch;
   }
@@ -21,10 +27,20 @@ function satirBol(satir, ayirici) {
   return out.map((s) => s.trim());
 }
 
-function sayi(s) {
+// Ondalık derece ya da derece-dakika-saniye: 37.72 | 37,72 | 37°43'12"N | 37 43 12 | 37°43.2' K
+export function koordinatOku(s) {
   if (s === undefined || s === null) return NaN;
-  const t = String(s).trim().replace(/\s/g, '').replace(',', '.');
-  return t === '' ? NaN : Number(t);
+  let t = String(s).trim();
+  if (t === '') return NaN;
+  const yon = /[SWGB]\s*$/i.test(t) && !/^[-+]?\d+([.,]\d+)?$/.test(t) ? -1 : 1;
+  const ondalik = t.replace(',', '.');
+  if (/^[-+]?\d+(\.\d+)?$/.test(ondalik)) return Number(ondalik);
+  const sayilar = t.replace(/(\d),(\d)/g, '$1.$2').match(/-?\d+(\.\d+)?/g);
+  if (!sayilar || sayilar.length > 3 || !/[°º'′"″\s]|[NSEWKGDB]$/i.test(t)) return NaN;
+  const [d, m = 0, sn = 0] = sayilar.map(Number);
+  if (m >= 60 || sn >= 60) return NaN;
+  const isaret = d < 0 || /^\s*-/.test(t) ? -1 : 1;
+  return isaret * yon * (Math.abs(d) + m / 60 + sn / 3600);
 }
 
 export function noktaCsvOku(metin) {
@@ -32,21 +48,26 @@ export function noktaCsvOku(metin) {
   if (satirlar.length < 2) throw new Error('Dosyada başlık satırı ve en az bir veri satırı olmalı.');
   const ilk = satirlar[0];
   const ayirici = [';', '\t', ','].reduce((a, b) => (ilk.split(b).length > ilk.split(a).length ? b : a));
-  const baslik = satirBol(ilk, ayirici).map((s) => ascii(s));
+  const baslik = satirBol(ilk, ayirici).map(baslikSade);
   const sutun = {};
-  for (const [k, re] of Object.entries(DESEN)) {
-    const i = baslik.findIndex((b) => re.test(b));
-    if (i >= 0) sutun[k] = i;
+  const kullanilan = new Set();
+  for (const [k, desenler] of Object.entries(DESEN)) {
+    for (const re of desenler) {
+      const i = baslik.findIndex((b, j) => !kullanilan.has(j) && re.test(b));
+      if (i >= 0) { sutun[k] = i; kullanilan.add(i); break; }
+    }
   }
   if (sutun.lon === undefined || sutun.lat === undefined) {
     throw new Error(`Boylam/enlem sütunu bulunamadı. Başlıklar: ${baslik.join(', ')}. "boylam" ve "enlem" (ya da lon/lat) adlarını kullanın.`);
   }
   const noktalar = [], hatalar = [];
-  let takas = 0;
+  let takas = 0, utm = 0;
   for (let i = 1; i < satirlar.length; i++) {
     const h = satirBol(satirlar[i], ayirici);
-    let lon = sayi(h[sutun.lon]), lat = sayi(h[sutun.lat]);
+    let lon = koordinatOku(h[sutun.lon]), lat = koordinatOku(h[sutun.lat]);
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) { hatalar.push(i + 1); continue; }
+    // metre cinsinden (UTM vb.) değerler derece değildir: nokta eklenmez
+    if (Math.abs(lon) > 180 || Math.abs(lat) > 90) { utm++; hatalar.push(i + 1); continue; }
     // Türkiye'de enlem 35–43, boylam 25–45: yer değiştirmişse düzelt
     if (lat > 25 && lat < 45.5 && lon > 35 && lon < 43 && !(lon > 25 && lon < 45.5 && lat > 35 && lat < 43)) { [lon, lat] = [lat, lon]; takas++; }
     const p = { lon: +lon.toFixed(6), lat: +lat.toFixed(6) };
@@ -55,5 +76,5 @@ export function noktaCsvOku(metin) {
     noktalar.push(p);
   }
   const disarda = noktalar.filter((p) => p.lon < 25 || p.lon > 45.5 || p.lat < 35 || p.lat > 42.5).length;
-  return { noktalar, hatalar, takas, disarda, sutunlar: Object.keys(sutun) };
+  return { noktalar, hatalar, takas, utm, disarda, sutunlar: Object.keys(sutun) };
 }

@@ -12,7 +12,7 @@ dışa aktarma ziyaretçinin tarayıcısında yapılır, veri hiçbir yere gönd
 - Örnekleme tabakaları (ad + renk, sıra = lejant sırası, hazır paletler); ilçeye tabaka ve n ata
   — listeden ya da üst çubuktaki **Boya** moduyla haritaya tıklayarak.
 - Örnekleme noktaları: CSV yükle (`boylam`, `enlem`, isteğe bağlı `grup`, `ad`; `;` ya da `,` ayırıcı, ondalık virgül olur,
-  enlem/boylam yer değiştirmişse düzeltir) ya da **Nokta ekle** moduyla tıkla. Gruplara renk/şekil/boyut;
+  derece-dakika-saniye okunur, UTM gibi metre değerleri reddedilir, enlem/boylam yer değiştirmişse düzeltir) ya da **Nokta ekle** moduyla tıkla. Gruplara renk/şekil/boyut;
   “n’yi noktalardan say” her ilçedeki nokta sayısını n’ye yazar.
 - **Seç / taşı** modunda ilçe etiketleri, komşu il adları, lejant, Türkiye konum eki, ölçek, kuzey oku ve noktalar sürüklenir;
   boş yeri sürükleyince harita kayar. Çift tıklama öğeyi varsayılan yerine döndürür. Taşınmamış lejant ve konum eki

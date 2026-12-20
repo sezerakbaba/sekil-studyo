@@ -268,13 +268,14 @@ function transformOku(el) {
 }
 let surukle = null;
 let panKare = 0;
+const cerceveIcinde = (p) => { const F = son?.L?.cerceve; return !!F && p[0] >= F.x && p[0] <= F.x + F.w && p[1] >= F.y && p[1] <= F.y + F.h; };
 
 kagit.addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0 || !son?.f) return;
   const p = svgNokta(ev);
   const el = ev.target.closest('[data-surukle]');
   const ilce = ev.target.closest('[data-ilce]');
-  surukle = { p0: p, c0: [ev.clientX, ev.clientY], el, ilce, hareket: false, ofset0: [...D.gorunum.ofset] };
+  surukle = { p0: p, c0: [ev.clientX, ev.clientY], el, ilce, hareket: false, ofset0: [...D.gorunum.ofset], icinde: cerceveIcinde(p) };
   if (el && U.mod === 'sec') surukle.t0 = transformOku(el);
   kagit.setPointerCapture(ev.pointerId);
 });
@@ -282,11 +283,13 @@ kagit.addEventListener('pointermove', (ev) => {
   if (!surukle) return;
   const dxC = ev.clientX - surukle.c0[0], dyC = ev.clientY - surukle.c0[1];
   if (!surukle.hareket && Math.hypot(dxC, dyC) < 4) return;
-  if (!surukle.hareket) { surukle.hareket = true; gecmiseYaz(true); }
+  // yalnız seç modunda öğe taşıma ya da çalışma alanını kaydırma bir değişikliktir; öteki sürüklemeler geçmişe yazılmaz
+  const etkin = U.mod === 'sec' && (surukle.el || surukle.icinde);
+  if (!surukle.hareket) { surukle.hareket = true; if (etkin) gecmiseYaz(true); }
   const p = svgNokta(ev);
   const dx = p[0] - surukle.p0[0], dy = p[1] - surukle.p0[1];
   surukle.d = [dx, dy];
-  if (U.mod !== 'sec') return;
+  if (!etkin) return;
   if (surukle.el) {
     const [x, y] = surukle.t0;
     surukle.el.setAttribute('transform', `translate(${x + dx},${y + dy})`);
@@ -302,7 +305,7 @@ kagit.addEventListener('pointerup', (ev) => {
   surukle = null;
   if (!s) return;
   if (!s.hareket) return tikla(ev, s);
-  if (U.mod !== 'sec') return;
+  if (U.mod !== 'sec' || (!s.el && !s.icinde)) return;
   if (s.el) birak(s); else { kaydet(); cizHarita(); }
 });
 kagit.addEventListener('pointercancel', () => { surukle = null; cizHarita(); });
@@ -341,7 +344,10 @@ function tikla(ev, s) {
   } else if (U.mod === 'nokta') {
     const nokta = s.el?.dataset.surukle?.startsWith('nokta:') ? +s.el.dataset.surukle.slice(6) : null;
     if (nokta !== null) degistir((d) => d.noktalar.splice(nokta, 1), { panel: true, gecmisZorla: true });
-    else {
+    else if (!s.icinde || s.el) {
+      // panel a/b, kenar boşluğu, lejant ya da ölçek: buradan nokta eklenmez
+      bildir('Nokta yalnızca çalışma alanı haritasının içine, boş bir yere tıklanarak eklenir.');
+    } else {
       const [lon, lat] = f.ters(s.p0[0], s.p0[1]);
       const grup = D.gruplar[U.grup]?.ad || D.gruplar[0].ad;
       degistir((d) => d.noktalar.push({ lon: +lon.toFixed(6), lat: +lat.toFixed(6), grup }), { gecmisZorla: true });
@@ -442,6 +448,7 @@ $('#csv').addEventListener('change', async (e) => {
     }, { panel: true, gecmisZorla: true });
     let m = `${r.noktalar.length} nokta eklendi.`;
     if (r.hatalar.length) m += ` ${r.hatalar.length} satır okunamadı (ör. satır ${r.hatalar.slice(0, 3).join(', ')}).`;
+    if (r.utm) m += ` ${r.utm} satırda değerler metre cinsinden (UTM gibi) görünüyor; ondalık dereceye çevirip yükleyin.`;
     if (r.takas) m += ` ${r.takas} satırda enlem/boylam yer değiştirmişti, düzeltildi.`;
     if (r.disarda) m += ` ${r.disarda} nokta Türkiye dışında görünüyor.`;
     bildir(m, r.hatalar.length || r.disarda ? 'uyari' : '');

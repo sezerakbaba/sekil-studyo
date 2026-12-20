@@ -31,7 +31,7 @@ export function varsayilan() {
     gruplar: [{ ad: 'Örnekleme noktası', renk: '#1d1d1b', sekil: 'daire', boyut: 4 }],
     noktalar: [],
     komsu: {},
-    lejant: { acik: true, baslik: 'Örnekleme tabakası (n = örnek sayısı)', bos: 'Örnekleme yapılmayan ilçe', n: true, sinirlar: true },
+    lejant: { acik: true, baslik: 'Örnekleme tabakası (n = örnek sayısı)', bos: 'Örnekleme yapılmayan ilçe', n: true, sinirlar: true, kullanilmayan: false },
     ogeler: {
       olcek: true, olcek_km: null, kuzey: true, inset: true, inset_baslik: 'TÜRKİYE', koordinat: true, izgara: false,
       komsu_etiket: true, ilce_adlari: 'hepsi', n_etiketi: true, kilavuz: true, nokta_etiketi: false, deniz_adlari: true,
@@ -49,14 +49,87 @@ export function varsayilan() {
 const ESKI_KAYNAK = 'İl/ilçe sınırları: geoBoundaries (© OpenStreetMap katkıcıları, ODbL).';
 
 export function tamamla(d) {
+  d = d && typeof d === 'object' ? d : {};
   const v = varsayilan();
   const out = { ...v, ...d };
+  for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk']) out[k] = { ...v[k], ...(d[k] && typeof d[k] === 'object' ? d[k] : {}) };
   // v0.1 varsayılan kaynak satırı (OSM sınırları) yeni veriye göre güncellenir; kullanıcının kendi metni korunur
   if (typeof out.kaynak === 'string' && out.kaynak.includes(ESKI_KAYNAK)) out.kaynak = out.kaynak.replace(ESKI_KAYNAK, v.kaynak);
   // v0.1'in gri zemini (deniz ayrımı yoktu) yeni deniz rengine geçer
-  if (d.renk?.arka === '#f4f4f2') out.renk.arka = v.renk.arka;
-  for (const k of ['boyut', 'gorunum', 'lejant', 'ogeler', 'yerlesim', 'renk']) out[k] = { ...v[k], ...(d[k] || {}) };
-  return out;
+  if (out.renk.arka === '#f4f4f2') out.renk.arka = v.renk.arka;
+  return temizle(out, v);
+}
+
+// Dışarıdan gelen (ayar dosyası, eski kayıt) değerleri doğrula: SVG'ye ham yazılan renkler ve sayılar
+// yalnızca beklenen biçimde olabilir; aksi halde varsayılana döner.
+const RENK = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+const renkMi = (x) => typeof x === 'string' && RENK.test(x);
+const sayi = (x, alt, ust, vars) => { const n = Number(x); return Number.isFinite(n) ? Math.min(ust, Math.max(alt, n)) : vars; };
+const metinMi = (x, vars = '') => (typeof x === 'string' ? x : x === null || x === undefined ? vars : String(x));
+const secenek = (x, izinli, vars) => (izinli.includes(x) ? x : vars);
+const nokta2 = (p) => Array.isArray(p) && p.length === 2 && p.every((x) => Number.isFinite(Number(x))) ? [Number(p[0]), Number(p[1])] : null;
+
+function temizle(d, v) {
+  d.iller = Array.isArray(d.iller) ? [...new Set(d.iller.filter((k) => typeof k === 'string' && (!VERI.iller.length || VERI.ilKod[k])))] : [];
+  d.boyut = { gen: sayi(d.boyut.gen, 6, 30, v.boyut.gen), yuk: sayi(d.boyut.yuk, 5, 30, v.boyut.yuk), oto: !!d.boyut.oto };
+  d.duzen = secenek(d.duzen, ['tek', 'buyutec_dikey', 'buyutec_yatay'], v.duzen);
+  d.panel_harfi = secenek(d.panel_harfi, ['kucuk', 'buyuk', 'yok'], v.panel_harfi);
+  d.gorunum = { pay: sayi(d.gorunum.pay, 0, 0.6, v.gorunum.pay), ofset: nokta2(d.gorunum.ofset) || [0, 0] };
+  d.yazi = sayi(d.yazi, 0.8, 1.5, v.yazi);
+  d.inset_gen = sayi(d.inset_gen, 0.15, 0.45, v.inset_gen);
+  for (const k of Object.keys(v.renk)) if (!renkMi(d.renk[k])) d.renk[k] = v.renk[k];
+  for (const k of Object.keys(d.renk)) if (!(k in v.renk)) delete d.renk[k];
+  const ilRenk = {};
+  if (d.il_sinir_renk && typeof d.il_sinir_renk === 'object') for (const [k, r] of Object.entries(d.il_sinir_renk)) if (renkMi(r)) ilRenk[k] = r;
+  d.il_sinir_renk = ilRenk;
+  const tabakalar = (Array.isArray(d.tabakalar) ? d.tabakalar : v.tabakalar)
+    .filter((t) => t && typeof t === 'object')
+    .map((t) => ({ ad: metinMi(t.ad).trim() || 'Tabaka', renk: renkMi(t.renk) ? t.renk : '#cccccc' }));
+  d.tabakalar = tabakalar.filter((t, i) => tabakalar.findIndex((x) => x.ad === t.ad) === i);
+  const gruplar = (Array.isArray(d.gruplar) ? d.gruplar : [])
+    .filter((g) => g && typeof g === 'object')
+    .map((g, i) => ({
+      ad: metinMi(g.ad).trim() || `Grup ${i + 1}`,
+      renk: renkMi(g.renk) ? g.renk : NOKTA_RENKLERI[i % NOKTA_RENKLERI.length],
+      ...(renkMi(g.kontur) ? { kontur: g.kontur } : {}),
+      sekil: secenek(g.sekil, NOKTA_SEKILLERI, 'daire'),
+      boyut: sayi(g.boyut, 1.5, 12, 4),
+    }));
+  d.gruplar = gruplar.length ? gruplar : v.gruplar;
+  d.noktalar = (Array.isArray(d.noktalar) ? d.noktalar : [])
+    .filter((p) => p && Number.isFinite(Number(p.lon)) && Number.isFinite(Number(p.lat)))
+    .map((p) => ({ lon: Number(p.lon), lat: Number(p.lat), grup: metinMi(p.grup, d.gruplar[0].ad), ...(p.ad ? { ad: metinMi(p.ad) } : {}) }));
+  const ilceler = {};
+  if (d.ilceler && typeof d.ilceler === 'object') {
+    for (const [a, e] of Object.entries(d.ilceler)) {
+      if (!e || typeof e !== 'object') continue;
+      const o = {};
+      if (e.tabaka) o.tabaka = metinMi(e.tabaka);
+      if (e.n !== undefined && e.n !== null && e.n !== '' && Number.isFinite(Number(e.n))) o.n = Number(e.n);
+      if (nokta2(e.konum)) o.konum = nokta2(e.konum);
+      if (e.etiket) o.etiket = metinMi(e.etiket);
+      if (Object.keys(o).length) ilceler[a] = o;
+    }
+  }
+  d.ilceler = ilceler;
+  const komsu = {};
+  if (d.komsu && typeof d.komsu === 'object') {
+    for (const [a, k] of Object.entries(d.komsu)) {
+      if (!k || typeof k !== 'object') continue;
+      komsu[a] = { ...(k.gizli ? { gizli: true } : {}), ...(nokta2(k.konum) ? { konum: nokta2(k.konum) } : {}) };
+    }
+  }
+  d.komsu = komsu;
+  for (const k of Object.keys(v.yerlesim)) d.yerlesim[k] = nokta2(d.yerlesim[k]);
+  d.ogeler.ilce_adlari = secenek(d.ogeler.ilce_adlari, ['hepsi', 'ornekli', 'yok'], 'hepsi');
+  d.ogeler.olcek_km = d.ogeler.olcek_km === null || d.ogeler.olcek_km === '' ? null : sayi(d.ogeler.olcek_km, 0.1, 2000, null);
+  for (const k of ['olcek', 'kuzey', 'inset', 'koordinat', 'izgara', 'komsu_etiket', 'n_etiketi', 'kilavuz', 'nokta_etiketi', 'deniz_adlari']) d.ogeler[k] = !!d.ogeler[k];
+  d.ogeler.inset_baslik = metinMi(d.ogeler.inset_baslik);
+  for (const k of ['acik', 'n', 'sinirlar', 'kullanilmayan']) d.lejant[k] = !!d.lejant[k];
+  d.lejant.baslik = metinMi(d.lejant.baslik);
+  d.lejant.bos = metinMi(d.lejant.bos);
+  d.kaynak = metinMi(d.kaynak);
+  return d;
 }
 
 // ---------- dışa: ayar dosyası ----------
@@ -144,7 +217,7 @@ export async function ayarOku(obj) {
   } else if (obj.kaynak) d.kaynak = obj.kaynak;
   if (obj.su) uyarilar.push('Göl/sulak alan katmanı bu editörde yok; "su" alanı yok sayıldı.');
   if (obj.nokta_csv) uyarilar.push('nokta_csv dosyası okunmadı; noktaları "CSV yükle" ile ekleyin.');
-  return { durum: d, uyarilar };
+  return { durum: tamamla(d), uyarilar };
 }
 
 export function yeniGrup(ad, i) {

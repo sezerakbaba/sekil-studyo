@@ -61,7 +61,11 @@ export function yerlesimHesapla(d) {
   const W = d.boyut.gen * CM;
   const kor = d.ogeler.koordinat;
   const ml = kor ? 40 * fs : 3, mr = kor ? 8 : 3, mt = kor ? 8 : 3;
-  const kaynakH = d.kaynak ? 13 * fs : 0;
+  const duzenAd = d.duzen || 'tek';
+  const kaynakX = duzenAd === 'buyutec_yatay' && VERI.dunya && d.iller.length ? 4 : ml;
+  // kaynak satırı sığmazsa kelime sınırından alt satıra geçer; yer, Natural Earth eki eklenebileceği varsayılarak ayrılır
+  const kaynakSatir = kaynakSatirlari(kaynakMetni(d, !!VERI.dunya), W - kaynakX - 4, fs);
+  const kaynakH = kaynakSatir.length ? 13 * fs + (kaynakSatir.length - 1) * KAYNAK_SATIR_H * fs : 0;
   const mb = (kor ? 15 * fs : 3) + kaynakH;
   const kutular = d.iller.map((k) => VERI.ilKod[k]?.bbox).filter(Boolean);
   const kutu = birlesikKutu(kutular);
@@ -74,7 +78,7 @@ export function yerlesimHesapla(d) {
     const fw = W - ml - mr;
     const fh = anaYukseklik(fw, mt + mb);
     const H = fh + mt + mb;
-    return { W, H, cerceve: { x: ml, y: mt, w: fw, h: fh }, kutu, kaynakY: H - 4 * fs, paneller: null };
+    return { W, H, cerceve: { x: ml, y: mt, w: fw, h: fh }, kutu, kaynakY: H - 4 * fs, kaynakX, paneller: null };
   }
   // büyüteç düzeni: a dünya, b Türkiye, c çalışma alanı
   const harfH = d.panel_harfi === 'yok' ? 2 : 12 * fs;
@@ -101,7 +105,7 @@ export function yerlesimHesapla(d) {
     c = { x: cx, y: ust, w: cw, h: Math.max(ch, b.y + b.h - ust) };
     H = c.y + c.h + mb;
   }
-  return { W, H, cerceve: c, kutu, kaynakY: H - 4 * fs, paneller: { duzen, a, b } };
+  return { W, H, cerceve: c, kutu, kaynakY: H - 4 * fs, kaynakX, paneller: { duzen, a, b } };
 }
 
 // ---------- ana çizim ----------
@@ -280,8 +284,9 @@ export function ciz(d, ui = null) {
     o.push(`<g transform="translate(${r(x)},${r(y)})"${da(`data-surukle="oge:${ad}" class="suruklenir"`)}>${ogeler[ad].svg}</g>`);
   }
   if (L.paneller) o.push(buyutecPanelleri(d, L, gor, fs));
-  const kaynak = kaynakMetni(d, !!L.paneller || !!yabanciYol);
-  if (kaynak) o.push(metin(L.paneller?.duzen === 'buyutec_yatay' ? 4 : F.x, L.kaynakY, kaynak, { boy: 5.8 * fs, renk: '#555', hiza: 'start' }));
+  const kaynak = kaynakSatirlari(kaynakMetni(d, !!L.paneller || !!yabanciYol), W - L.kaynakX - 4, fs);
+  const kx = L.kaynakX;
+  kaynak.forEach((s, i) => o.push(metin(kx, L.kaynakY - (kaynak.length - 1 - i) * KAYNAK_SATIR_H * fs, s, { boy: 5.8 * fs, renk: '#555', hiza: 'start' })));
 
   return { svg: sar(o, W, H), W, H, f, L };
 }
@@ -339,6 +344,20 @@ function yuzenYerlestir(d, ogeler, F, f) {
   yanina('kuzey', ['UR', 'UL'], 'yatay');
   yanina('olcek', ['AL', 'AR'], 'dikey');
   return sonuc;
+}
+
+const KAYNAK_SATIR_H = 5.8 * PT * 1.25;
+function kaynakSatirlari(metinS, maxW, fs) {
+  if (!metinS) return [];
+  const px = 5.8 * fs * PT;
+  const satirlar = [];
+  let cur = '';
+  for (const k of metinS.split(/\s+/)) {
+    const aday = cur ? cur + ' ' + k : k;
+    if (cur && genislik(aday, px) > maxW) { satirlar.push(cur); cur = k; } else cur = aday;
+  }
+  if (cur) satirlar.push(cur);
+  return satirlar;
 }
 
 // Dünya ya da komşu ülke katmanı görünüyorsa Natural Earth atfı eklenir (kullanıcı metninde yoksa).
@@ -416,7 +435,8 @@ function buyutecPanelleri(d, L, gor, fs) {
 }
 
 function sar(o, W, H) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${r(W)}" height="${r(H)}" viewBox="0 0 ${r(W)} ${r(H)}" font-family="${FONT}">${o.join('')}</svg>`;
+  // cm birimi: Illustrator birimsiz değeri 72 dpi sayıp şekli büyük açar; Inkscape/Word cm'yi doğru okur
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${(W / CM).toFixed(3)}cm" height="${(H / CM).toFixed(3)}cm" viewBox="0 0 ${r(W)} ${r(H)}" font-family="${FONT}">${o.join('')}</svg>`;
 }
 
 // ---------- lejant ----------
@@ -430,7 +450,9 @@ function lejant(d, ilceler, fs) {
     if (e?.tabaka) toplam[e.tabaka] = (toplam[e.tabaka] || 0) + (Number(e.n) || 0);
   }
   const satirlar = [];
+  const kullanilan = new Set(ilceler.map((c) => d.ilceler[c.anahtar]?.tabaka).filter(Boolean));
   for (const t of d.tabakalar) {
+    if (!d.lejant.kullanilmayan && !kullanilan.has(t.ad)) continue;
     const n = toplam[t.ad];
     satirlar.push({ tip: 'kutu', renk: t.renk, ad: t.ad + (d.lejant.n && n ? ` (n = ${n})` : '') });
   }

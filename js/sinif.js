@@ -57,7 +57,9 @@ function jenks(sirali, k) {
 function quantile(sirali, k) {
   const n = sirali.length;
   const b = [sirali[0]];
-  for (let i = 1; i < k; i++) b.push(sirali[Math.min(n - 1, Math.round((i * n) / k))]);
+  // en küçük değer çok yinelenirse (ör. sıfırı bol veri) sınır ona denk gelir ve sınıf kaybolur: bir sonraki değere kaydır
+  const sonraki = sirali.find((x) => x > sirali[0]) ?? sirali[0];
+  for (let i = 1; i < k; i++) b.push(Math.max(sonraki, sirali[Math.min(n - 1, Math.round((i * n) / k))]));
   b.push(sirali[n - 1]);
   return b;
 }
@@ -76,16 +78,17 @@ export function siniflandir(degerler, ay) {
   const anahtar = [ay.yontem, ay.sinif, ay.esikler.join('|'), ay.palet, ay.ters, ay.orta, vs.join(',')].join('#');
   if (_bellek.has(anahtar)) return _bellek.get(anahtar);
   const sirali = [...vs].sort((a, b) => a - b);
-  let b, uyari = '';
+  let b, uyari = '', beklenen = 0;
   if (!sirali.length) b = [];
   else if (ay.yontem === 'esik') {
-    const ic = ay.esikler.filter((x) => x > sirali[0] && x < sirali.at(-1)).sort((a, c) => a - c);
+    const ic = ay.esikler.filter((x) => x > sirali[0] && x <= sirali.at(-1)).sort((a, c) => a - c);
     b = [sirali[0], ...ic, sirali.at(-1)];
     if (ic.length < ay.esikler.length) uyari = 'Bazı eşikler değer aralığının dışında kaldı; o sınıflar boş olacağı için atlandı.';
   } else {
     const farkli = new Set(sirali).size;
     const k = Math.max(1, Math.min(ay.sinif, farkli));
-    if (k < ay.sinif) uyari = `Yalnız ${farkli} farklı değer var; sınıf sayısı ${k}'e indirildi.`;
+    if (k < ay.sinif) uyari = `Yalnız ${farkli} farklı değer var; sınıf sayısı ${k} oldu.`;
+    if (ay.yontem !== 'esit') beklenen = k;
     if (ay.yontem === 'quantile') b = quantile(sirali, k);
     else if (ay.yontem === 'esit') {
       const adim = guzelAdim((sirali.at(-1) - sirali[0]) / k || 1);
@@ -100,9 +103,12 @@ export function siniflandir(degerler, ay) {
   if (sirali.length && Number.isFinite(ay.orta) && ay.orta > sirali[0] && ay.orta < sirali.at(-1) && !b.includes(ay.orta)) {
     b = [...b, ay.orta].sort((x, y) => x - y);
   }
-  b = b.filter((x, i) => i === 0 || x > b[i - 1]);
+  // Yinelenen sınırlar elenir. Son sınır kalır: en üst sınıf tek bir değerden oluşuyorsa (tek aykırı il, 0/1 verisi)
+  // alt ve üst sınırı eşittir; elenirse o birimler bir alttaki sınıfın rengini alır.
+  b = b.filter((x, i) => i === 0 || x > b[i - 1] || (i === b.length - 1 && i > 1));
   if (b.length === 1) b = [b[0], b[0]];
   const k = Math.max(0, b.length - 1);
+  if (k && k < beklenen) uyari = `Aynı değeri taşıyan birimler bölünemediği için ${ay.sinif} yerine ${k} sınıf oluştu.`;
   let renkler = paletRenkleri(ay.palet, k, ay.ters);
   // ıraksak palet + orta nokta: orta noktanın altındaki sınıflar bir uçtan, üstündekiler öbür uçtan renk alır
   // (sınıf sayıları eşit olmasa da açık tonlar orta noktaya bitişik kalır)
@@ -125,7 +131,8 @@ export function sinifBul(v, sinirlar) {
   return sinirlar.length - 2;
 }
 
-// Lejant etiketi: "a – b" (ondalık sayısı kullanıcıdan ya da sınırlardan), Türkçede ondalık virgül
+// Lejant etiketi: "a – b" (ondalık sayısı kullanıcıdan ya da sınırlardan), Türkçede ondalık virgül.
+// En üst sınıf tek değerse etiketi o değerdir; bir alttaki sınıf o değeri içermediği için "a – <b" yazılır.
 export function sinifEtiketleri(sinirlar, ondalik, ayirici = ',', birim = '') {
   let od = ondalik;
   if (od === null || od === undefined || od === '') {
@@ -134,6 +141,10 @@ export function sinifEtiketleri(sinirlar, ondalik, ayirici = ',', birim = '') {
   }
   const f = (x) => x.toFixed(od).replace('.', ayirici).replace(/^-/, '−');
   const out = [];
-  for (let i = 0; i < sinirlar.length - 1; i++) out.push(`${f(sinirlar[i])} – ${f(sinirlar[i + 1])}${birim ? ' ' + birim : ''}`);
+  const son = sinirlar.length - 2, tek = sinirlar[son] === sinirlar[son + 1];
+  for (let i = 0; i <= son; i++) {
+    const aralik = tek && i === son ? f(sinirlar[i]) : `${f(sinirlar[i])} – ${tek && i === son - 1 ? '<' : ''}${f(sinirlar[i + 1])}`;
+    out.push(aralik + (birim ? ' ' + birim : ''));
+  }
   return out;
 }

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Şekil Stüdyosu · Çalışma alanı haritası</title>
 <meta name="description" content="Türkiye il/ilçe çalışma alanı haritası: örnekleme tabakaları, örnekleme noktaları, konum eki; SVG, 600 dpi PNG ve PDF çıktı.">
-<link rel="stylesheet" href="css/stil.css?v=983a5d6d0f">
+<link rel="stylesheet" href="css/stil.css?v=b4662508ea">
 </head>
 <body>
 <header class="ust">
   <div class="marka"><span class="marka-ad">Şekil Stüdyosu</span><span class="marka-alt">Çalışma alanı haritası</span></div>
-  <div class="araclar" role="toolbar" aria-label="Harita aracı">
+  <div class="araclar" data-acilis inert role="toolbar" aria-label="Harita aracı">
     <div class="mod" role="radiogroup" aria-label="Fare modu">
       <button type="button" data-mod="sec" class="aktif" title="Seç ve taşı: ilçeye tıkla, etiket ve öğeleri sürükle, boş yeri sürükleyerek haritayı kaydır">Seç / taşı</button>
       <button type="button" data-mod="boya" title="Tıklanan ilçeye seçili tabakayı ata; aynı tabakaya tekrar tıkla kaldır">Boya</button>
@@ -32,7 +32,7 @@
 </header>
 
 <main class="duzen">
-  <aside class="panel" id="panel">
+  <aside class="panel" id="panel" data-acilis inert>
     <details open>
       <summary>Harita</summary>
       <div class="alan">
@@ -224,6 +224,6 @@
   </section>
 </main>
 <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
-<script type="module" src="js/uygulama.js?v=983a5d6d0f"></script>
+<script type="module" src="js/uygulama.js?v=b4662508ea"></script>
 </body>
 </html>

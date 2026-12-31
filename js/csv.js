@@ -1,5 +1,5 @@
 // Örnekleme noktası CSV'si: ayırıcıyı ve sütunları kendisi bulur. Dosya yalnızca tarayıcıda okunur.
-import { ascii } from './veri.js?v=983a5d6d0f';
+import { ascii } from './veri.js?v=b4662508ea';
 
 // Her alan için önce güçlü, sonra zayıf adlar denenir; bir sütun yalnızca bir alana atanır.
 // "n" (örnek sayısı) ve "e" bilerek yok: sayım sütunu enlem sanılmasın.

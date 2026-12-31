@@ -129,6 +129,7 @@ Yazı tipi alt kümesi: Google Fonts deposundan `ofl/arimo` dosyaları `ham/arim
 | `js/geo.js` | izdüşüm (enlem ortası kosinüslü eşdikdörtgen), yol, nokta-çokgen, kırpma |
 | `js/disa.js`, `js/tiff.js`, `js/csv.js` | SVG/PNG(pHYs)/TIFF(LZW)/PDF/JSON; CSV okuma ve yazma |
 | `js/fontlar.js`, `fonts/OFL-Arimo.txt` | gömülü Arimo alt kümesi ve lisansı |
+| `tests/` | otomatik testler: `node --test tests/*.test.mjs` |
 | `tools/` | veri, yazı tipi ve sürüm damgası araçları; yerel sunucu |
 
 ## Sıradakiler (öneri)

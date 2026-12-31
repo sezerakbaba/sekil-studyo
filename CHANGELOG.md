@@ -3,6 +3,19 @@
 Sürümler [anlamsal sürümleme](https://semver.org/lang/tr/) ile numaralanır. Ayar dosyaları geriye uyumludur: v0.1.0'da
 kaydedilen `.json` ve tarayıcıdaki kayıtlı harita v0.2.0'da açılır, eksik alanlar varsayılanla tamamlanır.
 
+## Yayımlanmamış
+
+### Düzeltilen
+- Açılışta sınır verisi yüklenemezse ya da yavaş yüklenirse kayıtlı harita artık silinmez: kaydetme ve panel, harita
+  eksiksiz açılana kadar kapalıdır; hata mesajında "Yeniden dene" vardır. Okunamayan kaydın kopyası saklanır.
+- Sayısal haritada tek değerden oluşan en üst sınıf bir alttakiyle birleşmez (0/1 verisi, tek aykırı il); sıfırı bol
+  veride quantile sınıfları kaybolmaz; en büyük değere eşit elle eşik atılmaz. İstenenden az sınıf oluşursa uyarı çıkar.
+- İl/ilçe adı başka bir birimin üstüne taşınmaz: kendi içinde, yer yoksa kılavuzla haritanın dışında, o da yoksa gizli.
+- Listede bir değerden öteki kutuya geçince yazılan sayı kaybolmaz.
+
+### Yeni
+- Otomatik testler: `node --test tests/*.test.mjs`.
+
 ## v0.2.0 — 2026-12-21
 
 ### Yeni

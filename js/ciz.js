@@ -1,9 +1,9 @@
 // Haritayı SVG metni olarak çizer. Aynı fonksiyon ekranda (ui=true: tıklanır/sürüklenir öğeler) ve
 // dışa aktarmada (ui=false: temiz SVG) kullanılır.
-import { VERI, birimler, turkiyeMi } from './veri.js?v=983a5d6d0f';
-import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=983a5d6d0f';
-import { ARIMO } from './fontlar.js?v=983a5d6d0f';
-import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=983a5d6d0f';
+import { VERI, birimler, turkiyeMi } from './veri.js?v=b4662508ea';
+import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=b4662508ea';
+import { ARIMO } from './fontlar.js?v=b4662508ea';
+import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=b4662508ea';
 
 export const PT = 4 / 3;          // 1 pt = 4/3 px (96 dpi)
 export const CM = 96 / 2.54;      // 1 cm kaç px
@@ -340,7 +340,8 @@ function bantYerlesim(d, adlar, L, A0, ilceler, fs) {
 
 // İlçe adlarını çakışmadan yerleştir. Öncelik: elle taşınanlar, örneklenen ilçeler, büyük ilçeler.
 // Ad önce ilçenin temsil noktasına, olmazsa ilçe içinde kaydırılarak konur; örneklenen ilçenin adı yine sığmazsa
-// kılavuz çizgisiyle yakın boş bir yere taşınır, ötekiler gizlenir (rapor edilir).
+// kılavuz çizgisiyle haritadaki birimlerin dışına (deniz, komşu ülke/il) taşınır, orada da yer yoksa gizlenir (rapor
+// edilir). Başka bir birimin üstüne asla konmaz: "Bursa n = 6" Kütahya'nın üstünde yanlış okunur.
 const ICERI_KAYMA = [[0, 0], [0, -0.6], [0, 0.6], [-0.55, 0], [0.55, 0], [-0.5, -0.55], [0.5, -0.55], [-0.5, 0.55], [0.5, 0.55], [0, -1.1], [0, 1.1], [-1, 0], [1, 0]];
 function ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui) {
   const da = (s) => (ui ? ` ${s}` : '');
@@ -366,6 +367,18 @@ function ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui) {
   const yerlesen = [...engeller];
   const m = 1;
   const kutuAl = (x, y, it) => [x - it.w / 2, y - it.topH / 2, x + it.w / 2, y + it.topH / 2];
+  // kutu, c dışındaki bir birimin üstüne geliyor mu? (kutunun 5 × 3 noktası sınanır)
+  const baskaBirimde = (k, c) => {
+    const [bati, kuzey] = f.ters(k[0], k[1]), [dogu, guney] = f.ters(k[2], k[3]);
+    const yakin = ilceler.filter((b) => b !== c && kutularKesisir(b.kutu, [bati, guney, dogu, kuzey]));
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+      const lon = bati + ((dogu - bati) * i) / 4, lat = guney + ((kuzey - guney) * j) / 2;
+      if (yakin.some((b) => cokgenIcinde(lon, lat, b.g))) return true;
+    }
+    return false;
+  };
+  // ad merkezi birimin içinde mi? (sınırın tam üstüne gelmesin diye 1,5 px payla)
+  const kendiIcinde = (x, y, c) => [[0, 0], [-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]].every(([dx, dy]) => { const ll = f.ters(x + dx, y + dy); return cokgenIcinde(ll[0], ll[1], c.g); });
   const serbest = (k) => k[0] >= F.x + m && k[2] <= F.x + F.w - m && k[1] >= F.y + m && k[3] <= F.y + F.h - m && !yerlesen.some((b) => kutuCakisir(k, b, 1));
   for (const it of liste) {
     const { c, e } = it;
@@ -377,17 +390,29 @@ function ilceEtiketleri(d, ilceler, f, F, fs, engeller, ui) {
       for (const [dx, dy] of ICERI_KAYMA) {
         const cx = px + dx * it.w, cy = py + dy * it.topH;
         if (!serbest(kutuAl(cx, cy, it))) continue;
-        if (dx || dy) { const ll = f.ters(cx, cy); if (!cokgenIcinde(ll[0], ll[1], c.g)) continue; }
+        if ((dx || dy) && !kendiIcinde(cx, cy, c)) continue;
         [x, y] = [cx, cy];
         break;
       }
       if (x === undefined && it.ornekli) {
+        // birimin içini sık ızgarayla tara: temsil noktasına en yakın boş yer
+        const [x0, y1] = f(c.kutu[0], c.kutu[1]), [x1, y0] = f(c.kutu[2], c.kutu[3]);
+        const adim = Math.max(2, satirH / 3), aday = [];
+        for (let cx = x0 + adim / 2; cx < x1; cx += adim) for (let cy = y0 + adim / 2; cy < y1; cy += adim) aday.push([cx, cy, Math.hypot(cx - px, cy - py)]);
+        aday.sort((a, b) => a[2] - b[2]);
+        for (const [cx, cy] of aday) {
+          if (!serbest(kutuAl(cx, cy, it))) continue;
+          if (kendiIcinde(cx, cy, c)) { [x, y] = [cx, cy]; break; }
+        }
+      }
+      if (x === undefined && it.ornekli) {
         const R0 = Math.max(it.w, it.topH);
         dis: for (const kat of [0.9, 1.3, 1.8, 2.5, 3.4]) {
-          for (let a = 0; a < 16; a++) {
-            const t = (a / 16) * 2 * Math.PI - Math.PI / 2;
+          for (let a = 0; a < 24; a++) {
+            const t = (a / 24) * 2 * Math.PI - Math.PI / 2;
             const cx = px + Math.cos(t) * R0 * kat, cy = py + Math.sin(t) * R0 * kat * 0.7;
-            if (serbest(kutuAl(cx, cy, it))) { [x, y] = [cx, cy]; tasindi = true; break dis; }
+            const k = kutuAl(cx, cy, it);
+            if (serbest(k) && !baskaBirimde(k, c)) { [x, y] = [cx, cy]; tasindi = true; break dis; }
           }
         }
       }

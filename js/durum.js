@@ -1,6 +1,6 @@
 // Harita durumu: varsayılanlar, ayar dosyası (harita.py harita_ayar.json ile uyumlu) okuma/yazma.
-import { SAYISAL_PALETLER } from './sinif.js?v=983a5d6d0f';
-import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=983a5d6d0f';
+import { SAYISAL_PALETLER } from './sinif.js?v=b4662508ea';
+import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=b4662508ea';
 
 export const SURUM = '0.2.0';
 

@@ -1,12 +1,12 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
-import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=983a5d6d0f';
-import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js?v=983a5d6d0f';
-import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=983a5d6d0f';
-import { ciz, CM, ilSinirRengi } from './ciz.js?v=983a5d6d0f';
-import { cokgenIcinde } from './geo.js?v=983a5d6d0f';
-import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=983a5d6d0f';
-import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js?v=983a5d6d0f';
-import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=983a5d6d0f';
+import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=b4662508ea';
+import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js?v=b4662508ea';
+import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=b4662508ea';
+import { ciz, CM, ilSinirRengi } from './ciz.js?v=b4662508ea';
+import { cokgenIcinde } from './geo.js?v=b4662508ea';
+import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=b4662508ea';
+import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js?v=b4662508ea';
+import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=b4662508ea';
 
 const ANAHTAR = 'sekil-studyo.harita.v1';
 const $ = (s) => document.querySelector(s);
@@ -17,6 +17,8 @@ const U = { mod: 'sec', firca: null, secili: null, grup: 0 };
 let son = null; // son çizim: {svg, W, H, f, L}
 const gecmis = [];
 let sonGecmis = 0;
+// Kayıtlı harita eksiksiz açılana kadar kapalı: yarım açılan durum kaydın üstüne yazılmasın
+let kayitAcik = false;
 
 // ---------- yardımcılar ----------
 function h(tag, attrs = {}, ...cocuklar) {
@@ -61,6 +63,7 @@ function degistir(fn, { panel = false, gecmisZorla = false } = {}) {
   if (panel) panelleriKur();
 }
 function kaydet() {
+  if (!kayitAcik) return;
   try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch { /* kota */ }
 }
 async function geriAl() {
@@ -241,8 +244,14 @@ function tabakaSil(i) {
   }, { panel: true, gecmisZorla: true });
 }
 
+// Liste yalnız satırları değişince (il, harita türü, boyama türü) baştan kurulur; öteki değişikliklerde satırlar yerinde
+// tazelenir. Baştan kurmak, bir kutudan ötekine geçerken odağı ve o sırada yazılan sayıyı düşürür.
+let tabloImza = null;
 function ilceTablosuKur() {
   const kap = $('#ilce-tablo');
+  const imza = JSON.stringify([D.kapsam, D.boyama, turkiyeMi(D) ? null : D.iller]);
+  if (etkinIller(D).length && imza === tabloImza) { satirlariTazele(); ilceAyrintiKur(); return; }
+  tabloImza = imza;
   if (!etkinIller(D).length) { kap.replaceChildren(h('p', { class: 'ipucu' }, 'Önce bir il ekleyin.')); $('#ilce-ayrinti').replaceChildren(); return; }
   const satirlar = [];
   // Türkiye haritasında tek liste (81 il, alfabe sırası); çalışma alanında il başlıkları altında ilçeler
@@ -252,21 +261,40 @@ function ilceTablosuKur() {
   for (const [baslik, liste] of bolumler) {
     if (baslik) satirlar.push(h('div', { class: 'grup-baslik' }, baslik));
     for (const c of liste) {
-      const e = D.ilceler[c.anahtar] || {};
-      satirlar.push(h('div', { class: 'ilce-satir' + (U.secili === c.anahtar ? ' secili' : ''), 'data-anahtar': c.anahtar },
+      satirlar.push(h('div', { class: 'ilce-satir', 'data-anahtar': c.anahtar },
         h('button', { type: 'button', class: 'ilce-ad', onclick: () => { U.secili = c.anahtar; cizHarita(); ilceTablosuKur(); } }, c.ad),
         degerMi()
-          ? h('input', { type: 'number', step: 'any', value: e.deger ?? '', placeholder: 'değer', 'aria-label': `${c.ad} değeri`, class: 'deger',
+          ? h('input', { type: 'number', step: 'any', placeholder: 'değer', 'aria-label': `${c.ad} değeri`, class: 'deger',
             onchange: (ev) => ilceYaz(c.anahtar, 'deger', ev.target.value === '' ? null : Number(ev.target.value), true) })
-          : h('select', { 'aria-label': `${c.ad} tabakası`, onchange: (ev) => ilceYaz(c.anahtar, 'tabaka', ev.target.value, true) },
-            h('option', { value: '' }, '—'),
-            ...D.tabakalar.map((t) => h('option', { value: t.ad, selected: e.tabaka === t.ad }, t.ad))),
-        h('input', { type: 'number', min: '0', step: '1', value: e.n ?? '', placeholder: 'n', 'aria-label': `${c.ad} n`, oninput: (ev) => ilceYaz(c.anahtar, 'n', ev.target.value === '' ? null : Number(ev.target.value)) }),
+          : h('select', { 'aria-label': `${c.ad} tabakası`, onchange: (ev) => ilceYaz(c.anahtar, 'tabaka', ev.target.value, true) }),
+        h('input', { type: 'number', min: '0', step: '1', class: 'n', placeholder: 'n', 'aria-label': `${c.ad} n`, oninput: (ev) => ilceYaz(c.anahtar, 'n', ev.target.value === '' ? null : Number(ev.target.value)) }),
       ));
     }
   }
   kap.replaceChildren(...satirlar);
+  satirlariTazele();
   ilceAyrintiKur();
+}
+function satirlariTazele() {
+  const adlar = D.tabakalar.map((t) => t.ad), secenekImza = JSON.stringify(adlar);
+  const sayiYaz = (el, v) => {
+    // yazılmakta olan kutunun metnine (ör. "12,") yalnız durumdaki sayı farklıysa dokunulur
+    if (el !== document.activeElement || (el.value === '' ? null : Number(el.value)) !== (v ?? null)) el.value = v ?? '';
+  };
+  for (const satir of document.querySelectorAll('#ilce-tablo .ilce-satir')) {
+    const e = D.ilceler[satir.dataset.anahtar] || {};
+    satir.classList.toggle('secili', U.secili === satir.dataset.anahtar);
+    sayiYaz(satir.querySelector('.n'), e.n);
+    const deger = satir.querySelector('.deger'), sec = satir.querySelector('select');
+    if (deger) sayiYaz(deger, e.deger);
+    if (sec) {
+      if (sec.dataset.imza !== secenekImza) {
+        sec.replaceChildren(h('option', { value: '' }, '—'), ...adlar.map((ad) => h('option', { value: ad }, ad)));
+        sec.dataset.imza = secenekImza;
+      }
+      sec.value = adlar.includes(e.tabaka) ? e.tabaka : '';
+    }
+  }
 }
 function ilceAyrintiKur() {
   const kap = $('#ilce-ayrinti');
@@ -288,7 +316,7 @@ function ilceYaz(anahtar, alan, deger, panel = false) {
     if (deger === null || deger === '' || deger === undefined) delete e[alan]; else e[alan] = deger;
     if (Object.keys(e).length) d.ilceler[anahtar] = e; else delete d.ilceler[anahtar];
   }, { gecmisZorla: panel });
-  if (panel) { tabakalariKur(); ilceTablosuKur(); }
+  if (panel) { tabakalariKur(); satirlariTazele(); if (alan === 'konum') ilceAyrintiKur(); }
 }
 
 function gruplariKur() {
@@ -738,21 +766,39 @@ async function ornekYukle() {
 }
 
 // ---------- başlangıç ----------
-(async function basla() {
+// Araçlar ve panel index.html'de "inert" başlar; harita eksiksiz açılınca etkinleşir. Kaydetme de o ana kadar kapalıdır.
+//  - sınır verisi inmezse: kayda dokunulmaz, "Yeniden dene" gösterilir
+//  - kayıt okunamıyorsa: ham hâli BOZUK anahtarına taşınır, boş haritayla başlanır ve bildirilir
+const BOZUK = ANAHTAR + '.bozuk';
+async function basla() {
+  kagit.replaceChildren(h('p', { class: 'acilis' }, 'Harita yükleniyor…'));
+  let kayit = null, depoVar = true, bozuk = false;
+  try { kayit = localStorage.getItem(ANAHTAR); } catch { depoVar = false; }
+  let d = varsayilan();
+  if (kayit) { try { d = tamamla(JSON.parse(kayit)); } catch { bozuk = true; } }
   try {
     await illeriYukle();
+    d.iller = d.iller.filter((k) => VERI.ilKod[k]);
+    for (const k of d.iller) await ilceleriYukle(k);
   } catch (err) {
-    kagit.textContent = 'Sınır verisi yüklenemedi: ' + err.message;
+    kagit.replaceChildren(h('div', { class: 'acilis', role: 'alert' },
+      h('p', {}, h('strong', {}, 'Sınır verisi yüklenemedi.')),
+      h('p', {}, (kayit ? 'Kayıtlı haritanız duruyor, silinmedi. ' : '') + 'İnternet bağlantınızı kontrol edip yeniden deneyin.'),
+      h('p', { class: 'ipucu' }, err.message),
+      h('button', { type: 'button', class: 'dugme', onclick: basla }, 'Yeniden dene')));
     return;
   }
-  const kayit = localStorage.getItem(ANAHTAR);
-  if (kayit) {
-    try {
-      D = tamamla(JSON.parse(kayit));
-      D.iller = D.iller.filter((k) => VERI.ilKod[k]);
-      for (const k of D.iller) await ilceleriYukle(k);
-    } catch { D = varsayilan(); }
+  D = d;
+  try { panelleriKur(); cizHarita(); } catch (err) {
+    console.error(err);
+    bozuk = true;
+    D = varsayilan();
+    panelleriKur(); cizHarita();
   }
-  panelleriKur();
-  cizHarita();
-})();
+  if (bozuk) { try { localStorage.setItem(BOZUK, kayit); } catch { depoVar = false; } }
+  kayitAcik = depoVar;
+  for (const el of document.querySelectorAll('[data-acilis]')) el.inert = false;
+  if (!depoVar) bildir('Tarayıcı kaydı kullanılamıyor: değişiklikler saklanmayacak. Haritayı “Ayarı kaydet (.json)” ile saklayın.', 'hata');
+  else if (bozuk) bildir('Kayıtlı harita okunamadı; boş haritayla başlandı. Eski kaydın bir kopyası tarayıcıda saklandı.', 'hata');
+}
+basla();

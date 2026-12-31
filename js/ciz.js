@@ -1,9 +1,9 @@
 // Haritayı SVG metni olarak çizer. Aynı fonksiyon ekranda (ui=true: tıklanır/sürüklenir öğeler) ve
 // dışa aktarmada (ui=false: temiz SVG) kullanılır.
-import { VERI, birimler, turkiyeMi } from './veri.js?v=b4662508ea';
-import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=b4662508ea';
-import { ARIMO } from './fontlar.js?v=b4662508ea';
-import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=b4662508ea';
+import { VERI, birimler, turkiyeMi } from './veri.js?v=aa6f4bee0e';
+import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=aa6f4bee0e';
+import { ARIMO } from './fontlar.js?v=aa6f4bee0e';
+import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=aa6f4bee0e';
 
 export const PT = 4 / 3;          // 1 pt = 4/3 px (96 dpi)
 export const CM = 96 / 2.54;      // 1 cm kaç px
@@ -716,6 +716,36 @@ function panelHarfi(d, P, i, fs) {
 const kesik = (x1, y1, x2, y2) => `<path d="M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}" stroke="${VURGU}" stroke-width="0.7" stroke-dasharray="3 2" fill="none"/>`;
 const kutuKoseleri = (k) => ({ ul: [k.x, k.y], ur: [k.x + k.w, k.y], al: [k.x, k.y + k.h], ar: [k.x + k.w, k.y + k.h] });
 
+// Kapsam kutusunun adı (Türkiye, il adları): kutunun üstüne, sığmazsa altına ya da yanına yazılır. Panelden taşmaz;
+// öteki kutulara, adlara ve büyüteç çizgilerine en az değen yer seçilir. Üç satırı aşan il listesi yazılmaz
+// (küçük panelde haritayı örter). engeller: [x0, y0, x1, y1] kutuları; yerleşen ad listeye eklenir.
+function kutuAdi(adlar, K, P, engeller, fs) {
+  const boy = 6 * fs, px = boy * PT, satirH = px * 1.12;
+  const satirlar = [];
+  for (const [i, ad] of adlar.entries()) {
+    const parca = ad + (i < adlar.length - 1 ? ',' : '');
+    const aday = satirlar.length ? satirlar.at(-1) + ' ' + parca : parca;
+    if (satirlar.length && genislik(aday, px, true) <= Math.max(K.w, P.w * 0.45)) satirlar[satirlar.length - 1] = aday; else satirlar.push(parca);
+  }
+  const w = Math.max(0, ...satirlar.map((s) => genislik(s, px, true))) + 2, h = satirlar.length * satirH;
+  if (!satirlar.length || satirlar.length > 3 || w > P.w - 4 || h > P.h - 4) return '';
+  const ox = K.x + K.w / 2, oy = K.y + K.h / 2, ara = 2.5;
+  let en = null;
+  [[ox - w / 2, K.y - ara - h], [K.x, K.y - ara - h], [K.x + K.w - w, K.y - ara - h],
+    [ox - w / 2, K.y + K.h + ara], [K.x - ara - w, oy - h / 2], [K.x + K.w + ara, oy - h / 2]].forEach(([x0, y], s) => {
+    const x = s < 4 ? Math.min(P.x + P.w - w - 2, Math.max(P.x + 2, x0)) : x0;
+    if (x < P.x + 1 || x + w > P.x + P.w - 1 || y < P.y + 1 || y + h > P.y + P.h - 1) return;
+    const puan = engeller.filter((e) => kutuCakisir([x, y, x + w, y + h], e)).length + s * 0.01;
+    if (!en || puan < en.puan) en = { x, y, puan };
+  });
+  if (!en) return '';
+  engeller.push([en.x, en.y, en.x + w, en.y + h]);
+  return satirlar.map((s, i) => metin(en.x + w / 2, en.y + satirH * i + px * 0.85, s, { boy, kalin: true, renk: VURGU, halo: true })).join('');
+}
+const kutuSinir = (k) => [k.x, k.y, k.x + k.w, k.y + k.h];
+// büyüteç çizgisi boyunca küçük kutular: ad çizginin üstüne gelmesin
+const cizgiKutulari = ([x1, y1], [x2, y2]) => Array.from({ length: 41 }, (_, i) => { const x = x1 + ((x2 - x1) * i) / 40, y = y1 + ((y2 - y1) * i) / 40; return [x - 1, y - 1, x + 1, y + 1]; });
+
 // a: dünya (Equal Earth; Türkiye büyüteçlerinde yok), b: Türkiye (il sınırları, komşu ülkeler, deniz), büyüteç çizgileri a→b→c
 function buyutecPanelleri(d, L, alanlar, fs) {
   const { a, b, duzen } = L.paneller;
@@ -745,6 +775,18 @@ function buyutecPanelleri(d, L, alanlar, fs) {
 
   // --- b: Türkiye ---
   const fb = izdusum(TR_PANEL, b, 0, [0, 0]);
+  // her panelin kapsam kutusu ve kutudan panele giden büyüteç çizgileri
+  const dikey = duzen.endsWith('_dikey');
+  const kapsamlar = alanlar.map((A) => {
+    const gor = A.f.gorunum;
+    const q1 = fb(gor[0], gor[3]), q2 = fb(gor[2], gor[1]);
+    const K = { x: q1[0], y: q1[1], w: q2[0] - q1[0], h: q2[1] - q1[1] };
+    // çizgi panelin başlık satırının üstünde biter, başlığın içinden geçmesin
+    const k = kutuKoseleri(K), C = kutuKoseleri({ ...A.F, y: A.F.y - L.baslikH, h: A.F.h + L.baslikH });
+    return { A, K, cizgiler: dikey ? [[k.al, C.ul], [k.ar, C.ur]] : [[k.ur, C.ul], [k.ar, C.al]] };   // dikey: b üstte; yatay: b solda
+  });
+  const adEngel = kapsamlar.flatMap(({ K, cizgiler }) => [kutuSinir(K), ...cizgiler.flatMap((c) => cizgiKutulari(...c))]);
+  const ilAdlari = d.ogeler.kutu_adlari ? kapsamlar.map(({ A, K }) => kutuAdi(A.iller.map((k) => VERI.ilKod[k].ad), K, b, adEngel, fs)).join('') : '';
   const sec = new Set(d.iller);
   let komsuU = '', il = '', secili = '';
   for (const u of VERI.dunya.d50) if (u.a3 !== 'TUR') komsuU += yol(u.g, fb, 1);
@@ -761,6 +803,7 @@ function buyutecPanelleri(d, L, alanlar, fs) {
       const [x0, y] = fb(lon, lat);
       const yw = genislik(t, 5.8 * fs * PT) / 2 + 2;
       const x = Math.min(b.x + b.w - yw, Math.max(b.x + yw, x0));
+      if (ilAdlari && adEngel.some((e) => kutuCakisir([x - yw, y - 5.8 * fs * PT, x + yw, y + 2], e))) return '';   // il adının altında kalmasın
       return metin(x, y, t, { boy: 5.8 * fs, italik: true, renk: '#4f6f8f' });
     };
     const [kd, ak, eg] = soz(d).deniz;
@@ -768,23 +811,19 @@ function buyutecPanelleri(d, L, alanlar, fs) {
   }
   o.push('</g>');
   o.push(`<rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" height="${r(b.h)}" fill="none" stroke="#555" stroke-width="0.6"/>`);
-  // her panelin kapsamı Türkiye panelinde kırmızı kutu; büyüteç çizgileri kutudan kendi paneline
+  // a'daki Türkiye kutusundan b'ye çizgiler
   const B = kutuKoseleri(b);
   const K1 = trK && kutuKoseleri(trK);
   if (K1) {
-    if (duzen.endsWith('_dikey')) o.push(kesik(...K1.ur, ...B.ul), kesik(...K1.ar, ...B.al));   // a (solda) → b (sağda)
-    else o.push(kesik(...K1.al, ...B.ul), kesik(...K1.ar, ...B.ur));                            // a (üstte) → b (altta)
+    const cz = dikey ? [[K1.ur, B.ul], [K1.ar, B.al]] : [[K1.al, B.ul], [K1.ar, B.ur]];   // dikey: a solda; yatay: a üstte
+    for (const [p, q] of cz) o.push(kesik(...p, ...q));
+    if (d.ogeler.kutu_adlari) o.push(kutuAdi(['Türkiye'], trK, a, cz.flatMap((c) => cizgiKutulari(...c)), fs));
   }
-  for (const A of alanlar) {
-    const gor = A.f.gorunum;
-    const q1 = fb(gor[0], gor[3]), q2 = fb(gor[2], gor[1]);
-    const cK = { x: q1[0], y: q1[1], w: q2[0] - q1[0], h: q2[1] - q1[1] };
-    o.push(`<rect x="${r(cK.x)}" y="${r(cK.y)}" width="${r(cK.w)}" height="${r(cK.h)}" fill="none" stroke="${VURGU}" stroke-width="0.9"/>`);
-    // çizgi panelin başlık satırının üstünde biter, başlığın içinden geçmesin
-    const K2 = kutuKoseleri(cK), C = kutuKoseleri({ ...A.F, y: A.F.y - L.baslikH, h: A.F.h + L.baslikH });
-    if (duzen.endsWith('_dikey')) o.push(kesik(...K2.al, ...C.ul), kesik(...K2.ar, ...C.ur));    // b (üstte) → panel (altta)
-    else o.push(kesik(...K2.ur, ...C.ul), kesik(...K2.ar, ...C.al));                            // b (solda) → panel (sağda)
+  for (const { K, cizgiler } of kapsamlar) {
+    o.push(`<rect x="${r(K.x)}" y="${r(K.y)}" width="${r(K.w)}" height="${r(K.h)}" fill="none" stroke="${VURGU}" stroke-width="0.9"/>`);
+    for (const [p, q] of cizgiler) o.push(kesik(...p, ...q));
   }
+  o.push(ilAdlari);
   if (a) o.push(panelHarfi(d, a, 0, fs));
   o.push(panelHarfi(d, b, a ? 1 : 0, fs));
   return o.join('');

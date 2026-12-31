@@ -1,6 +1,6 @@
 // Harita durumu: varsayılanlar, ayar dosyası (harita.py harita_ayar.json ile uyumlu) okuma/yazma.
-import { SAYISAL_PALETLER } from './sinif.js?v=b4662508ea';
-import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=b4662508ea';
+import { SAYISAL_PALETLER } from './sinif.js?v=aa6f4bee0e';
+import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=aa6f4bee0e';
 
 export const SURUM = '0.2.0';
 
@@ -43,7 +43,7 @@ export function varsayilan() {
     lejant: { acik: true, baslik: 'Örnekleme tabakası (n = örnek sayısı)', bos: 'Örnekleme yapılmayan ilçe', n: true, sinirlar: true, kullanilmayan: false },
     ogeler: {
       olcek: true, olcek_km: null, kuzey: true, inset: true, inset_baslik: 'TÜRKİYE', koordinat: true, izgara: false,
-      komsu_etiket: true, ilce_adlari: 'hepsi', n_etiketi: true, kilavuz: true, nokta_etiketi: false, deniz_adlari: true,
+      komsu_etiket: true, ilce_adlari: 'hepsi', n_etiketi: true, kilavuz: true, nokta_etiketi: false, deniz_adlari: true, kutu_adlari: true,
       yerlesim: 'oto',        // oto: haritayı örterse alta | ic | dis
       cakisma: true,          // çakışan ilçe adlarını kaydır, sığmayanları gizle
     },
@@ -160,7 +160,7 @@ function temizle(d, v) {
   d.ogeler.ilce_adlari = secenek(d.ogeler.ilce_adlari, ['hepsi', 'ornekli', 'yok'], 'hepsi');
   d.ogeler.yerlesim = secenek(d.ogeler.yerlesim, ['oto', 'ic', 'dis'], 'oto');
   d.ogeler.olcek_km = d.ogeler.olcek_km === null || d.ogeler.olcek_km === '' ? null : sayi(d.ogeler.olcek_km, 0.1, 2000, null);
-  for (const k of ['olcek', 'kuzey', 'inset', 'koordinat', 'izgara', 'komsu_etiket', 'n_etiketi', 'kilavuz', 'nokta_etiketi', 'deniz_adlari', 'cakisma']) d.ogeler[k] = !!d.ogeler[k];
+  for (const k of ['olcek', 'kuzey', 'inset', 'koordinat', 'izgara', 'komsu_etiket', 'n_etiketi', 'kilavuz', 'nokta_etiketi', 'deniz_adlari', 'kutu_adlari', 'cakisma']) d.ogeler[k] = !!d.ogeler[k];
   d.ogeler.inset_baslik = metinMi(d.ogeler.inset_baslik);
   for (const k of ['acik', 'n', 'sinirlar', 'kullanilmayan']) d.lejant[k] = !!d.lejant[k];
   d.lejant.baslik = metinMi(d.lejant.baslik);

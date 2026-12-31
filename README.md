@@ -58,7 +58,8 @@ Denemek için **Kurgusal örnek** düğmesi her iki harita türünde uydurma bir
   örneklenen birimin adı sığmazsa kılavuz çizgisiyle yakın boş yere taşınır, ötekiler gizlenip bildirilir. Ad noktası
   erişilemezlik kutbudur (polylabel): ince uzun ilçelerde de ortada durur.
 - **Düzenler:** tek harita + Türkiye konum eki; **büyüteç** (dünya → Türkiye → çalışma alanı, ya da Türkiye → çalışma
-  alanı), alt alta ya da yan yana, panel harfleri a/b/c, A/B/C ya da yok.
+  alanı), alt alta ya da yan yana, panel harfleri a/b/c, A/B/C ya da yok. Kapsam kutularının üstünde ülke ve
+  il adı yazar (isteğe bağlı).
 - **Uzak iller ayrı panellerde:** seçili iller birbirinden uzaksa (ör. Burdur–Isparta ile Adana) her grup kendi
   panelinde, kendi ölçeğiyle; panel başlığında il adları ve harfi, ortak lejant. Büyüteçte her panelin kapsamı ayrı kutu.
 - **Seç / taşı** modunda adlar, lejant, konum eki, ölçek, kuzey oku ve noktalar sürüklenir; boş yeri sürükleyince harita

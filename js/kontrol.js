@@ -1,7 +1,7 @@
 // Dergi ön ayarları, nokta denetimi ve dışa aktarma öncesi kontrol.
-import { siniflandir } from './sinif.js?v=b4662508ea';
-import { VERI, turkiyeMi, etkinIller, birimAnahtariMi, birimler } from './veri.js?v=b4662508ea';
-import { cokgenIcinde } from './geo.js?v=b4662508ea';
+import { siniflandir } from './sinif.js?v=aa6f4bee0e';
+import { VERI, turkiyeMi, etkinIller, birimAnahtariMi, birimler } from './veri.js?v=aa6f4bee0e';
+import { cokgenIcinde } from './geo.js?v=aa6f4bee0e';
 
 // Genişlikler cm. dogrulandi: değerler yayıncının yazar rehberinden okundu (GELISTIRME-PLANI.md §1);
 // false olanlar yaygın değerlerdir, derginin kendi rehberiyle karşılaştırılmalıdır.
@@ -36,6 +36,7 @@ export function yaziAraligi(d) {
   if (d.ogeler.koordinat) kucuk.push(6);
   if (d.ogeler.nokta_etiketi && d.noktalar.some((p) => p.ad)) kucuk.push(5.8);
   if (!turkiyeMi(d) && d.duzen !== 'tek' && d.ogeler.deniz_adlari) kucuk.push(5.8);
+  if (!turkiyeMi(d) && d.duzen !== 'tek' && d.ogeler.kutu_adlari) kucuk.push(6);
   const buyuk = [6.6, d.lejant.acik && d.lejant.baslik ? 6.6 * 1.04 : 0, !turkiyeMi(d) && d.iller.length > 1 && d.alanlar?.mod !== 'tek' && d.alanlar?.baslik !== false ? 7 : 0];   // panel başlığı   // kuzey oku harfi ve panel harfleri sembol sayılır
   return { min: Math.min(...kucuk) * fs, max: Math.max(...buyuk) * fs };
 }

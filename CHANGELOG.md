@@ -14,6 +14,8 @@ kaydedilen `.json` ve tarayıcıdaki kayıtlı harita v0.2.0'da açılır, eksik
 - Listede bir değerden öteki kutuya geçince yazılan sayı kaybolmaz.
 
 ### Yeni
+- Büyüteç düzenlerinde kırmızı kapsam kutusunun üstünde adı yazar: dünya panelinde Türkiye, Türkiye panelinde seçili
+  iller (Çalışma alanı → “Büyüteç kutusunda ülke ve il adı”).
 - Otomatik testler: `node --test tests/*.test.mjs`.
 
 ## v0.2.0 — 2026-12-21

@@ -1,5 +1,5 @@
 // Dışa aktarma: SVG, dpi bilgisi gömülü PNG ve TIFF, yazdır→PDF, JSON. Hepsi tarayıcıda; hiçbir şey sunucuya gitmez.
-import { tiffKodla } from './tiff.js?v=aa6f4bee0e';
+import { tiffKodla } from './tiff.js?v=9c1b72e1c8';
 
 export function indir(blob, ad) {
   const a = document.createElement('a');

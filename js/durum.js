@@ -1,8 +1,8 @@
 // Harita durumu: varsayılanlar, ayar dosyası (harita.py harita_ayar.json ile uyumlu) okuma/yazma.
-import { SAYISAL_PALETLER } from './sinif.js?v=aa6f4bee0e';
-import { VERI, ilBul, ilceBul, ilceleriYukle, seciliIlceler, turkiyeMi, ilBirimleri } from './veri.js?v=aa6f4bee0e';
+import { SAYISAL_PALETLER } from './sinif.js?v=9c1b72e1c8';
+import { VERI, ilBul, ilceAdaylari, ilceleriYukle, seciliIlceler, turkiyeMi, birimAnahtariMi, ilBirimleri } from './veri.js?v=9c1b72e1c8';
 
-export const SURUM = '0.2.0';
+export const SURUM = '0.2.1';
 
 export const PALETLER = {
   'Risk (kırmızı→mavi)': ['#b2182b', '#ef8a62', '#fddbc7', '#92c5de', '#4393c3'],
@@ -59,6 +59,11 @@ export function varsayilan() {
 }
 
 // eksik alanları varsayılanla tamamla (eski kayıtlar bozulmasın)
+// v0.2.0'a kadar yanlış yazılan ilçe adları; ad anahtarın parçası olduğu için eski kayıtlar yeni ada taşınır
+const ESKI_ANAHTAR = {
+  'canakkale/Ayvacik': 'canakkale/Ayvacık', 'nigde/Ulukisla': 'nigde/Ulukışla',
+  'erzincan/Ilıç': 'erzincan/İliç', 'antalya/İbradi': 'antalya/İbradı',
+};
 const ESKI_KAYNAK = 'İl/ilçe sınırları: geoBoundaries (© OpenStreetMap katkıcıları, ODbL).';
 
 export function tamamla(d) {
@@ -70,6 +75,13 @@ export function tamamla(d) {
   if (typeof out.kaynak === 'string' && out.kaynak.includes(ESKI_KAYNAK)) out.kaynak = out.kaynak.replace(ESKI_KAYNAK, v.kaynak);
   // v0.1'in gri zemini (deniz ayrımı yoktu) yeni deniz rengine geçer
   if (out.renk.arka === '#f4f4f2') out.renk.arka = v.renk.arka;
+  if (out.ilceler && typeof out.ilceler === 'object') {
+    out.ilceler = { ...out.ilceler };
+    for (const [eski, yeni] of Object.entries(ESKI_ANAHTAR)) if (out.ilceler[eski]) {
+      out.ilceler[yeni] ??= out.ilceler[eski];
+      delete out.ilceler[eski];
+    }
+  }
   out.surum = SURUM;   // kayıt hangi sürümde açıldıysa o sürüme yükseltilmiş sayılır
   return temizle(out, v);
 }
@@ -195,6 +207,33 @@ export function kapsamUygula(d, kapsam) {
   return d;
 }
 
+// Yeni harita / kurgusal örnek yalnız açık olan harita türünün yerine geçer: öteki türün birim verisi, illeri, kullandığı
+// tabakalar (kendi renkleriyle) ve sayısal ayarı yeni duruma taşınır. Noktalar iki türde ortak olduğundan taşınmaz.
+export function otekiTuruKoru(yeni, eski) {
+  const oteki = Object.entries(eski.ilceler).filter(([a]) => !birimAnahtariMi(eski, a));
+  for (const [a, e] of oteki) yeni.ilceler[a] = { ...e };
+  if (turkiyeMi(eski)) { yeni.iller = [...eski.iller]; yeni.il_sinir_renk = { ...eski.il_sinir_renk }; }
+  const kullanilan = new Set(oteki.map(([, e]) => e.tabaka).filter(Boolean));
+  for (const t of eski.tabakalar) if (kullanilan.has(t.ad)) {
+    const es = yeni.tabakalar.find((x) => x.ad === t.ad);
+    if (es) es.renk = t.renk; else yeni.tabakalar.push({ ...t });
+  }
+  if (oteki.some(([, e]) => Number.isFinite(e.deger))) yeni.sayisal = { ...eski.sayisal, esikler: [...eski.sayisal.esikler] };
+  return yeni;
+}
+
+// Açık haritanın yerine yenisi geçerse silinecek ve korunacak veri (onay metni için)
+export function veriOzeti(d) {
+  const ilceSayi = (on) => Object.keys(d.ilceler).filter((a) => birimAnahtariMi(d, a) === on).length;
+  const tr = turkiyeMi(d), sil = [], koru = [];
+  if (!tr && d.iller.length) sil.push(`${d.iller.length} il seçimi`);
+  if (ilceSayi(true)) sil.push(`${ilceSayi(true)} ${tr ? 'ilin' : 'ilçenin'} verisi`);
+  if (d.noktalar.length) sil.push(`${d.noktalar.length} örnekleme noktası`);
+  if (tr && d.iller.length) koru.push(`${d.iller.length} il seçimi`);
+  if (ilceSayi(false)) koru.push(`${ilceSayi(false)} ${tr ? 'ilçenin' : 'ilin'} verisi`);
+  return { sil: sil.join(', '), koru: koru.join(', ') };
+}
+
 export function dilUygula(d, dil) {
   if (d.dil === dil) return d;
   const [ki, ka] = dil === 'en' ? [1, 2] : [2, 1];
@@ -312,8 +351,9 @@ export async function ayarOku(obj) {
   if (obj.bos_ilce_etiketi !== undefined) d.lejant.bos = obj.bos_ilce_etiketi;
   if (obj.lejant_basligi) d.lejant.baslik = obj.lejant_basligi;
   for (const [ad, e] of Object.entries(obj.ilceler || {})) {
-    const c = ilceBul(ad, d.iller);
+    const [c, ikinci] = ilceAdaylari(ad, d.iller);
     if (!c) { uyarilar.push(`İlçe bulunamadı: ${ad}`); continue; }
+    if (ikinci) { uyarilar.push(`“${ad}” birden çok ilde var; “${ad} (il adı)” biçiminde yazın.`); continue; }
     const o = {};
     if (e.tabaka) o.tabaka = e.tabaka;
     if (e.n !== undefined) o.n = e.n;

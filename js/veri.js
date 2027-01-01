@@ -1,5 +1,5 @@
 // Sınır verisini yükler ve ad eşleştirir.
-import { cokgenKutusu } from './geo.js?v=aa6f4bee0e';
+import { cokgenKutusu } from './geo.js?v=9c1b72e1c8';
 
 export const VERI = { iller: [], ulke: null, ilKod: {}, ilceler: {}, dunya: null };
 
@@ -47,8 +47,9 @@ export function ilBul(ad) {
   return VERI.iller.find((il) => ascii(il.ad) === a || il.kod === a || sade(ascii(il.ad)) === sade(a)) || null;
 }
 
-// harita.py ayarındaki ilçe adını seçili illerin ilçeleriyle eşleştir
-export function ilceBul(ad, kodlar) {
+// Tablodaki ya da ayardaki ilçe adına uyan, seçili illerdeki ilçeler. Birden çok sonuç, il belirtilmeden yazılmış
+// ortak bir addır ("Merkez", "Kemer"): hangisi olduğu tahmin edilmez, çağıran kullanıcıya bildirir.
+export function ilceAdaylari(ad, kodlar) {
   let a = ascii(ad);
   let ilKisit = null;
   const m = a.match(/^(.*)\(([^)]*)\)\s*$/);
@@ -56,16 +57,16 @@ export function ilceBul(ad, kodlar) {
     const parantez = m[2].trim();
     const il = ilBul(parantez);
     if (il) { ilKisit = il.kod; a = m[1].trim(); }
-    else if (parantez.includes('merkez')) a = 'merkez';
+    else if (MERKEZ.test(parantez)) a = 'merkez';
   }
-  if (a.includes('merkez')) a = 'merkez';
-  for (const kod of kodlar) {
-    if (ilKisit && kod !== ilKisit) continue;
-    const c = (VERI.ilceler[kod] || []).find((x) => ascii(x.ad) === a || ascii(x.orj) === a);
-    if (c) return c;
-  }
-  return null;
+  const ara = (s) => kodlar.filter((k) => !ilKisit || k === ilKisit)
+    .map((k) => (VERI.ilceler[k] || []).find((x) => ascii(x.ad) === s || ascii(x.orj) === s)).filter(Boolean);
+  // önce tam ad; "Burdur Merkez", "Merkez ilçe" gibi yazımlar ancak o bulunamazsa Merkez sayılır
+  const tam = ara(a);
+  return tam.length || !MERKEZ.test(a) ? tam : ara('merkez');
 }
+// ayrı sözcük olarak "merkez": Merkezefendi (Denizli) başka bir ilçedir
+const MERKEZ = /\bmerkezi?\b/;
 
 export function seciliIlceler(kodlar) {
   return kodlar.flatMap((k) => VERI.ilceler[k] || []);

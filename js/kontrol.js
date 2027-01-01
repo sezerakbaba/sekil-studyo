@@ -1,7 +1,7 @@
 // Dergi ön ayarları, nokta denetimi ve dışa aktarma öncesi kontrol.
-import { siniflandir } from './sinif.js?v=aa6f4bee0e';
-import { VERI, turkiyeMi, etkinIller, birimAnahtariMi, birimler } from './veri.js?v=aa6f4bee0e';
-import { cokgenIcinde } from './geo.js?v=aa6f4bee0e';
+import { siniflandir } from './sinif.js?v=9c1b72e1c8';
+import { VERI, turkiyeMi, etkinIller, birimAnahtariMi, birimler } from './veri.js?v=9c1b72e1c8';
+import { cokgenIcinde } from './geo.js?v=9c1b72e1c8';
 
 // Genişlikler cm. dogrulandi: değerler yayıncının yazar rehberinden okundu (GELISTIRME-PLANI.md §1);
 // false olanlar yaygın değerlerdir, derginin kendi rehberiyle karşılaştırılmalıdır.

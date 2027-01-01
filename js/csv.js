@@ -1,5 +1,14 @@
 // Örnekleme noktası CSV'si: ayırıcıyı ve sütunları kendisi bulur. Dosya yalnızca tarayıcıda okunur.
-import { ascii } from './veri.js?v=aa6f4bee0e';
+import { ascii } from './veri.js?v=9c1b72e1c8';
+
+// Dosyanın baytlarını metne çevirir. Türkçe Excel'in "CSV olarak kaydet"i çoğu zaman Windows-1254 yazar; UTF-8 sayılırsa
+// ş, ğ, ı, İ bozulur. Geçerli UTF-8 değilse Windows-1254, UTF-16 imzası (Excel "Unicode metin") varsa UTF-16 okunur.
+export function csvMetni(tampon) {
+  const b = new Uint8Array(tampon);
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1254').decode(b); }
+}
 
 // Her alan için önce güçlü, sonra zayıf adlar denenir; bir sütun yalnızca bir alana atanır.
 // "n" (örnek sayısı) ve "e" bilerek yok: sayım sütunu enlem sanılmasın.

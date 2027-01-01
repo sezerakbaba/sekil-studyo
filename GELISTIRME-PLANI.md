@@ -1,6 +1,6 @@
 # Şekil Stüdyosu — üst düzey dergilere hazırlık: araştırma ve yol haritası
 
-2026-12-04 · güncelleme 2026-12-21 · durum: v0.2.0 (çalışma alanı ve Türkiye il bazında harita editörü, statik site)
+2026-12-04 · güncelleme 2027-01-01 · durum: v0.2.1 (çalışma alanı ve Türkiye il bazında harita editörü, statik site)
 
 Amaç: Bu sistemle üretilen harita, dergiye gönderilen dosya olarak hiçbir düzeltme gerektirmesin. Ölçü, yazı tipi, biçim,
 lisans, renk erişilebilirliği ve konum gizliliği konularında Nature, Cell, Elsevier, PLOS gibi dergilerin denetiminden geçsin.

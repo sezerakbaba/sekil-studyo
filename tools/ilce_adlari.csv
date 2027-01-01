@@ -90,7 +90,7 @@ TUR.007.006,Antalya,Elmali,Elmalı,osm_yazim
 TUR.007.007,Antalya,Fi̇ni̇ke,Finike,osm_yazim
 TUR.007.008,Antalya,Gazi̇paşa,Gazipaşa,osm_yazim
 TUR.007.009,Antalya,Gündoğmuş,Gündoğmuş,osm_yazim
-TUR.007.010,Antalya,İbradi,İbradi,osm_yazim
+TUR.007.010,Antalya,İbradi,İbradı,elle
 TUR.007.011,Antalya,Kaş,Kaş,osm_yazim
 TUR.007.012,Antalya,Kemer,Kemer,osm_yazim
 TUR.007.013,Antalya,Kepez,Kepez,osm_yazim
@@ -206,7 +206,7 @@ TUR.016.014,Bursa,Orhangazi̇,Orhangazi,osm_yazim
 TUR.016.015,Bursa,Osmangazi̇,Osmangazi,osm_yazim
 TUR.016.016,Bursa,Yeni̇şehi̇r,Yenişehir,osm_yazim
 TUR.016.017,Bursa,Yildirim,Yıldırım,osm_yazim
-TUR.017.001,Çanakkale,Ayvacik,Ayvacik,osm_yazim
+TUR.017.001,Çanakkale,Ayvacik,Ayvacık,elle
 TUR.017.002,Çanakkale,Bayrami̇ç,Bayramiç,osm_yazim
 TUR.017.003,Çanakkale,Bi̇ga,Biga,osm_yazim
 TUR.017.004,Çanakkale,Bozcaada,Bozcaada,osm_yazim
@@ -302,7 +302,7 @@ TUR.023.010,Elazığ,Palu,Palu,osm_yazim
 TUR.023.011,Elazığ,Si̇vri̇ce,Sivrice,osm_yazim
 TUR.024.001,Erzincan,Çayirli,Çayırlı,osm_yazim
 TUR.024.002,Erzincan,Erzincan,Merkez,merkez
-TUR.024.003,Erzincan,İli̇ç,Ilıç,osm_yazim
+TUR.024.003,Erzincan,İli̇ç,İliç,elle
 TUR.024.004,Erzincan,Kemah,Kemah,osm_yazim
 TUR.024.005,Erzincan,Kemali̇ye,Kemaliye,osm_yazim
 TUR.024.006,Erzincan,Otlukbeli̇,Otlukbeli,osm_yazim
@@ -687,7 +687,7 @@ TUR.051.002,Niğde,Bor,Bor,osm_yazim
 TUR.051.003,Niğde,Çamardi,Çamardı,osm_yazim
 TUR.051.004,Niğde,Çi̇ftli̇k,Çiftlik,osm_yazim
 TUR.051.005,Niğde,Niğde,Merkez,merkez
-TUR.051.006,Niğde,Ulukişla,Ulukisla,osm_yazim
+TUR.051.006,Niğde,Ulukişla,Ulukışla,elle
 TUR.052.001,Ordu,Akkuş,Akkuş,osm_yazim
 TUR.052.002,Ordu,Altinordu,Altınordu,osm_yazim
 TUR.052.003,Ordu,Aybasti,Aybastı,osm_yazim

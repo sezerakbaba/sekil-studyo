@@ -1,4 +1,4 @@
-# Şekil Stüdyosu — Türkiye çalışma alanı ve tematik harita editörü (v0.2.0)
+# Şekil Stüdyosu — Türkiye çalışma alanı ve tematik harita editörü (v0.2.1)
 
 *Browser-based map editor for journal figures of Türkiye: district maps of selected provinces or a province-level map of
 the whole country; sampling strata or numeric choropleth (Jenks, quantile, equal interval, thresholds), sampling points,

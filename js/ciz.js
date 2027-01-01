@@ -1,9 +1,9 @@
 // Haritayı SVG metni olarak çizer. Aynı fonksiyon ekranda (ui=true: tıklanır/sürüklenir öğeler) ve
 // dışa aktarmada (ui=false: temiz SVG) kullanılır.
-import { VERI, birimler, turkiyeMi } from './veri.js?v=aa6f4bee0e';
-import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=aa6f4bee0e';
-import { ARIMO } from './fontlar.js?v=aa6f4bee0e';
-import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=aa6f4bee0e';
+import { VERI, birimler, turkiyeMi } from './veri.js?v=9c1b72e1c8';
+import { siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=9c1b72e1c8';
+import { ARIMO } from './fontlar.js?v=9c1b72e1c8';
+import { izdusum, yol, birlesikKutu, oranliYukseklik, kutularKesisir, dms, guzelAdim, dikdortgeneKirp, alanMerkez, cokgenIcinde } from './geo.js?v=9c1b72e1c8';
 
 export const PT = 4 / 3;          // 1 pt = 4/3 px (96 dpi)
 export const CM = 96 / 2.54;      // 1 cm kaç px

@@ -1,12 +1,12 @@
 // Çalışma alanı harita editörü: durum, kenar paneli, fareyle düzenleme.
-import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceBul, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=aa6f4bee0e';
-import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, SINIR_RENKLERI } from './durum.js?v=aa6f4bee0e';
-import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=aa6f4bee0e';
-import { ciz, CM, ilSinirRengi } from './ciz.js?v=aa6f4bee0e';
-import { cokgenIcinde } from './geo.js?v=aa6f4bee0e';
-import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=aa6f4bee0e';
-import { noktaCsvOku, tabloCsvOku, csvYaz } from './csv.js?v=aa6f4bee0e';
-import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=aa6f4bee0e';
+import { VERI, illeriYukle, ilceleriYukle, ilBul, ilceAdaylari, birimler, etkinIller, turkiyeMi, birimAnahtariMi, IL_ONEK } from './veri.js?v=9c1b72e1c8';
+import { varsayilan, tamamla, ayarDosyasi, ayarOku, PALETLER, yeniGrup, NOKTA_SEKILLERI, dilUygula, kapsamUygula, otekiTuruKoru, veriOzeti, SINIR_RENKLERI } from './durum.js?v=9c1b72e1c8';
+import { DERGILER, dergiUygula, onKontrol, noktaDenetimi, noktaOzeti } from './kontrol.js?v=9c1b72e1c8';
+import { ciz, CM, ilSinirRengi } from './ciz.js?v=9c1b72e1c8';
+import { cokgenIcinde } from './geo.js?v=9c1b72e1c8';
+import { svgIndir, pngIndir, tiffIndir, pdfYazdir, jsonIndir, metinIndir } from './disa.js?v=9c1b72e1c8';
+import { noktaCsvOku, tabloCsvOku, csvYaz, csvMetni } from './csv.js?v=9c1b72e1c8';
+import { SAYISAL_PALETLER, siniflandir, sinifBul, sinifEtiketleri } from './sinif.js?v=9c1b72e1c8';
 
 const ANAHTAR = 'sekil-studyo.harita.v1';
 const $ = (s) => document.querySelector(s);
@@ -574,7 +574,7 @@ $('#csv').addEventListener('change', async (e) => {
   const dosya = e.target.files[0]; e.target.value = '';
   if (!dosya) return;
   try {
-    const r = noktaCsvOku(await dosya.text());
+    const r = noktaCsvOku(csvMetni(await dosya.arrayBuffer()));
     degistir((d) => {
       const varsay = d.gruplar[U.grup]?.ad || d.gruplar[0].ad;
       for (const p of r.noktalar) {
@@ -626,10 +626,15 @@ $('#json-ac').addEventListener('change', async (e) => {
     bildir(uyarilar.length ? 'Ayar açıldı. ' + uyarilar.join(' ') : 'Ayar açıldı.', uyarilar.length ? 'uyari' : '');
   } catch (err) { bildir('Ayar dosyası okunamadı: ' + err.message, 'hata'); }
 });
+// Açık haritanın yerine yenisi geçmeden önce ne silineceğini, neyin korunacağını söyleyip onay alır
+function yerineGecsinMi(soru) {
+  const { sil, koru } = veriOzeti(D);
+  return confirm(soru + (sil ? `\n\nSilinecek: ${sil}.` : '') + (koru ? `\nÖteki harita türünde korunacak: ${koru}.` : '')
+    + '\n\nYalnız bu sayfa açıkken “Geri al” ile dönebilirsiniz. Saklamak için önce “Ayarı kaydet (.json)”ı kullanın.');
+}
 $('#yeni').addEventListener('click', () => {
-  if (!confirm('Harita sıfırlansın mı? (Geri al ile dönebilirsiniz.)')) return;
-  const kapsam = D.kapsam;
-  gecmiseYaz(true); D = kapsamUygula(varsayilan(), kapsam); U.secili = null; kaydet(); panelleriKur(); cizHarita();
+  if (!yerineGecsinMi('Bu harita sıfırlansın mı?')) return;
+  gecmiseYaz(true); D = otekiTuruKoru(kapsamUygula(varsayilan(), D.kapsam), D); U.secili = null; kaydet(); panelleriKur(); cizHarita();
 });
 $('#kapsam').addEventListener('change', (e) => {
   U.secili = null;
@@ -653,15 +658,21 @@ $('#birim-csv').addEventListener('change', async (e) => {
   const dosya = e.target.files[0]; e.target.value = '';
   if (!dosya) return;
   try {
-    const r = tabloCsvOku(await dosya.text());
+    const r = tabloCsvOku(csvMetni(await dosya.arrayBuffer()));
     const tr = turkiyeMi(D);
     if (!tr && !D.iller.length) return bildir('Önce tablodaki illeri ekleyin.', 'hata');
-    const bulunamayan = [];
+    const bulunamayan = [], belirsiz = [];
     const atama = [];
     for (const k of r.kayitlar) {
       let anahtar = null;
       if (tr) { const il = ilBul(k.il || k.ilce); if (il) anahtar = IL_ONEK + il.kod; }
-      else if (k.ilce) { const c = ilceBul(k.il ? `${k.ilce} (${k.il})` : k.ilce, D.iller); if (c) anahtar = c.anahtar; }
+      else if (k.ilce) {
+        // il sütunu doluysa il de tutmalı: bilinmeyen bir ilin ilçesi başka ildeki adaşına yazılmasın
+        const il = k.il ? ilBul(k.il) : null;
+        const adaylar = k.il && !il ? [] : ilceAdaylari(il ? `${k.ilce} (${il.ad})` : k.ilce, D.iller);
+        if (adaylar.length > 1) { belirsiz.push(k.ilce); continue; }
+        if (adaylar.length) anahtar = adaylar[0].anahtar;
+      }
       if (!anahtar) { bulunamayan.push(tr ? k.il || k.ilce : k.ilce ? `${k.ilce}${k.il ? ' (' + k.il + ')' : ''}` : k.il); continue; }
       atama.push([anahtar, k]);
     }
@@ -685,8 +696,9 @@ $('#birim-csv').addEventListener('change', async (e) => {
     let m = `${atama.length} ${birimAdi()} tablodan yazıldı.`;
     if (yeniTabaka.length) m += ` Yeni tabaka: ${yeniTabaka.join(', ')} (renklerini “Örnekleme tabakaları”ndan değiştirin).`;
     if (bulunamayan.length) m += ` Bulunamayan ${bulunamayan.length} ad: ${bulunamayan.slice(0, 6).join(', ')}${bulunamayan.length > 6 ? '…' : ''}.`;
+    if (belirsiz.length) m += ` Birden çok ilde olan ${belirsiz.length} ad yazılmadı: ${[...new Set(belirsiz)].slice(0, 6).join(', ')}; tabloya “il” sütunu ekleyin.`;
     if (r.hatalar.length) m += ` ${r.hatalar.length} satırda n okunamadı (satır ${r.hatalar.slice(0, 3).join(', ')}).`;
-    bildir(m, bulunamayan.length || r.hatalar.length ? 'uyari' : '');
+    bildir(m, bulunamayan.length || belirsiz.length || r.hatalar.length ? 'uyari' : '');
   } catch (err) { bildir(err.message, 'hata'); }
 });
 $('#ornek').addEventListener('click', ornekYukle);
@@ -728,9 +740,10 @@ function turkiyeOrnegi() {
 }
 
 async function ornekYukle() {
+  if (veriOzeti(D).sil && !yerineGecsinMi('Kurgusal örnek bu haritanın yerine geçsin mi?')) return;
   if (turkiyeMi(D)) {
     gecmiseYaz(true);
-    D = turkiyeOrnegi(); U.secili = null;
+    D = otekiTuruKoru(turkiyeOrnegi(), D); U.secili = null;
     kaydet(); panelleriKur(); cizHarita();
     return bildir('Kurgusal Türkiye örneği yüklendi (29 il; sayılar ve noktalar uydurmadır).');
   }
@@ -760,7 +773,7 @@ async function ornekYukle() {
   }
   d.kaynak = 'Kurgusal örnek veri. ' + d.kaynak;
   gecmiseYaz(true);
-  D = d; U.secili = null;
+  D = otekiTuruKoru(d, D); U.secili = null;
   kaydet(); panelleriKur(); cizHarita();
   bildir('Kurgusal örnek yüklendi (Burdur; sayılar ve noktalar uydurmadır).');
 }

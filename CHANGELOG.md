@@ -1,9 +1,12 @@
 # Değişiklikler
 
 Sürümler [anlamsal sürümleme](https://semver.org/lang/tr/) ile numaralanır. Ayar dosyaları geriye uyumludur: v0.1.0'da
-kaydedilen `.json` ve tarayıcıdaki kayıtlı harita v0.2.0'da açılır, eksik alanlar varsayılanla tamamlanır.
+kaydedilen `.json` ve tarayıcıdaki kayıtlı harita yeni sürümlerde açılır, eksik alanlar varsayılanla tamamlanır.
 
-## Yayımlanmamış
+## v0.2.1 — 2027-01-01
+
+Hata düzeltme sürümü. Daha önce dışa aktarılan sayısal haritaları yeniden üretin: sınıflar ve renkler değişmiş olabilir.
+Sığmayan il/ilçe adlarının yeri de değişebilir.
 
 ### Düzeltilen
 - Açılışta sınır verisi yüklenemezse ya da yavaş yüklenirse kayıtlı harita artık silinmez: kaydetme ve panel, harita
@@ -12,6 +15,12 @@ kaydedilen `.json` ve tarayıcıdaki kayıtlı harita v0.2.0'da açılır, eksik
   veride quantile sınıfları kaybolmaz; en büyük değere eşit elle eşik atılmaz. İstenenden az sınıf oluşursa uyarı çıkar.
 - İl/ilçe adı başka bir birimin üstüne taşınmaz: kendi içinde, yer yoksa kılavuzla haritanın dışında, o da yoksa gizli.
 - Listede bir değerden öteki kutuya geçince yazılan sayı kaybolmaz.
+- Merkezefendi (Denizli) tanınır; birden çok ilde olan adlar (Merkez, Kemer) il belirtilmemişse ilk ile yazılmaz, bildirilir.
+- Dört ilçe adının yazımı: Ayvacık (Çanakkale), Ulukışla (Niğde), İliç (Erzincan), İbradı (Antalya). Eski kayıtlardaki
+  veri yeni ada taşınır.
+- Excel'in Windows-1254 (ANSI) ve UTF-16 CSV dosyalarında Türkçe harfler bozulmaz.
+- "Kurgusal örnek" onay ister; "Kurgusal örnek" ve "Yeni harita" yalnız açık harita türünü değiştirir, ötekinin verisi
+  kalır. Onay metni neyin silineceğini yazar.
 
 ### Yeni
 - Büyüteç düzenlerinde kırmızı kapsam kutusunun üstünde adı yazar: dünya panelinde Türkiye, Türkiye panelinde seçili
